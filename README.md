@@ -1,6 +1,6 @@
-# Oriel in Blood
+# Oriel Bloodline
 
-A rewrite of [tryoriel.app](https://tryoriel.app) — the landing page for Oriel, a new taskbar, Start menu and Alt+Tab for Windows 11 — in the [Blood](https://blood-lang.org/) programming language (Blood 0.0.20).
+**Oriel Bloodline** is [tryoriel.app](https://tryoriel.app) — the landing page for Oriel, a new taskbar, Start menu and Alt+Tab for Windows 11 — rewritten in the [Blood](https://blood-lang.org/) programming language (Blood 0.0.20). Windows 11, renovated, in Blood.
 
 Everything that runs is Blood: a Blood HTTP server renders the pages and serves the assets, and a Blood-compiled WebAssembly client drives the whole interactive landing page (lamp-wall story, pill state list, film moments, chapter cards, 115-widget wall, race rows, hero sky, liquid-metal WebGL buttons and pill rim, glide scrolling, sandbox links).
 
