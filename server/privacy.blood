@@ -1,5 +1,5 @@
 /// The privacy page, rendered by the Blood server.
-namespace oriel
+namespace bloodforge
 
 pub fn render_privacy() -> str {
     PRIVACY_HTML.clone()
@@ -10,27 +10,27 @@ const PRIVACY_HTML: str = r###"<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Privacy · Oriel</title>
-<meta name="description" content="What Oriel sends online, what stays on your PC, and how buying it through Polar works.">
-<link rel="canonical" href="https://tryoriel.app/privacy/">
+<title>Privacy · Bloodforge</title>
+<meta name="description" content="What Bloodforge sends online, what stays on your PC, and how buying it through Polar works.">
+<link rel="canonical" href="https://bloodforge.app/privacy/">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Oriel">
-<meta property="og:url" content="https://tryoriel.app/privacy/">
-<meta property="og:title" content="Privacy · Oriel">
-<meta property="og:description" content="What Oriel sends online, what stays on your PC, and how buying it through Polar works.">
-<meta property="og:image" content="https://tryoriel.app/media/share.jpg">
+<meta property="og:site_name" content="Bloodforge">
+<meta property="og:url" content="https://bloodforge.app/privacy/">
+<meta property="og:title" content="Privacy · Bloodforge">
+<meta property="og:description" content="What Bloodforge sends online, what stays on your PC, and how buying it through Polar works.">
+<meta property="og:image" content="https://bloodforge.app/media/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@tryoriel">
+<meta name="twitter:site" content="@bloodforge">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=oriel&display=swap">
-<!-- Oriel's privacy, in the main page's own words (its questions on what goes online and on notifications), with
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=bloodforge&display=swap">
+<!-- Bloodforge's privacy, in the main page's own words (its questions on what goes online and on notifications), with
      how buying works and what this website counts. -->
 <style>
   :root {
@@ -70,32 +70,32 @@ const PRIVACY_HTML: str = r###"<!doctype html>
 </svg>
 
 <header class="wrap">
-  <a class="brand" href="/" aria-label="Oriel, home"><svg class="mark"><use href="#mark"/></svg>oriel</a>
+  <a class="brand" href="/" aria-label="Bloodforge, home"><svg class="mark"><use href="#mark"/></svg>bloodforge</a>
 </header>
 
 <main class="wrap">
   <h1>Privacy</h1>
-  <p class="lede">Oriel runs on your PC. There is no account and no usage analytics. This is what does go online, and why.</p>
+  <p class="lede">Bloodforge runs on your PC. There is no account and no usage analytics. This is what does go online, and why.</p>
   <p class="date">Updated 5 December 2026</p>
 
-  <h2>What Oriel sends online</h2>
+  <h2>What Bloodforge sends online</h2>
   <p>Only what you use: the forecast for your town from Open-Meteo, lyrics for the song that is playing from LRCLIB, the calendars you link and the widgets you turn on, and Polar, to check your license when it starts and every six hours.</p>
 
   <h2>Your notifications</h2>
-  <p>Oriel reads them on your PC only, to show them in the pill and to find login codes in them. Nothing about them leaves your computer.</p>
+  <p>Bloodforge reads them on your PC only, to show them in the pill and to find login codes in them. Nothing about them leaves your computer.</p>
 
-  <h2>Buying Oriel</h2>
-  <p>Oriel is sold through Polar, which takes the payment and sends your receipt and license key, under its own <a href="https://polar.sh/legal/checkout-buyer-terms">buyer terms</a> and <a href="https://polar.sh/legal/privacy-policy">privacy policy</a>. If you write about a purchase, use the email you bought with, so your order can be found.</p>
+  <h2>Buying Bloodforge</h2>
+  <p>Bloodforge is sold through Polar, which takes the payment and sends your receipt and license key, under its own <a href="https://polar.sh/legal/checkout-buyer-terms">buyer terms</a> and <a href="https://polar.sh/legal/privacy-policy">privacy policy</a>. If you write about a purchase, use the email you bought with, so your order can be found.</p>
 
   <h2>This website</h2>
   <p>This site is served by a Blood server. It sets no cookies and runs no analytics; its fonts come from Google Fonts.</p>
 
   <h2>Questions</h2>
-  <p>Email <a href="mailto:support@tryoriel.app">support@tryoriel.app</a>.</p>
+  <p>Email <a href="mailto:support@bloodforge.app">support@bloodforge.app</a>.</p>
 </main>
 
 <footer class="wrap">
-  <div class="in"><a href="/">Oriel for Windows 11</a> · <a href="/#faq">Questions</a></div>
+  <div class="in"><a href="/">Bloodforge for Windows 11</a> · <a href="/#faq">Questions</a></div>
 </footer>
 </body>
 </html>

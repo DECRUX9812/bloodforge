@@ -1,6 +1,6 @@
 /// The race list: step dots, rows that fade in as they come into view, and the
 /// one open row whose film plays while the list is on screen.
-namespace oriel.client
+namespace bloodforge.client
 
 pub const CB_RACE_ROW: u32 = 500u32
 

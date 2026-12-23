@@ -1,5 +1,5 @@
 /// The landing page, rendered by the Blood server from the shared content.
-namespace oriel
+namespace bloodforge
 
 fn typed_html(text: str) -> str {
     let out = "<span class=\"typed\">"
@@ -29,7 +29,7 @@ fn dots_html(n: u8) -> str {
 }
 
 fn story_scene_html(i: u64) -> str {
-    let s = oriel.core.STORY[i]
+    let s = bloodforge.core.STORY[i]
     let out = "<div class=\"scene\""
     if s.src != "" {
         out.push(" data-src=\"${s.src}\"")
@@ -50,7 +50,7 @@ fn story_scene_html(i: u64) -> str {
     } else if i == 6u64 {
         out.push("<p class=\"ws\"><span class=\"dotword w\" style=\"--i:0\" data-word=\"but\">But</span> <span class=\"w\" style=\"--i:1\">it</span> <span class=\"w\" style=\"--i:2\">could</span> <span class=\"w\" style=\"--i:3\">be.</span></p>")
     } else {
-        let p = oriel.core.PRESS[i - 2u64]
+        let p = bloodforge.core.PRESS[i - 2u64]
         out.push("<blockquote class=\"press ${p.class}\"><p>${p.word}</p><cite>${p.cite}</cite></blockquote>")
     }
     out.push("</div>")
@@ -58,7 +58,7 @@ fn story_scene_html(i: u64) -> str {
 }
 
 fn chapter_html(i: u64) -> str {
-    let c = oriel.core.CHAPTERS[i]
+    let c = bloodforge.core.CHAPTERS[i]
     let cls = "ch"
     if c.flip { cls.push(" flip") }
     if c.wide { cls.push(" wide") }
@@ -73,7 +73,7 @@ fn chapter_html(i: u64) -> str {
 }
 
 fn race_row_html(i: u64) -> str {
-    let r = oriel.core.RACE[i]
+    let r = bloodforge.core.RACE[i]
     let out = "<li"
     if i == 0u64 {
         out.push(" class=\"open\"")
@@ -83,10 +83,10 @@ fn race_row_html(i: u64) -> str {
     }
     out.push("><div class=\"race-name\"><h3>${r.title}</h3><span class=\"was\">${r.instead}</span>")
     if r.film != "" {
-        out.push("<button class=\"race-watch\" type=\"button\" aria-expanded=\"false\"><svg aria-hidden=\"true\"><use href=\"#play\"/></svg>Watch it in Oriel</button>")
+        out.push("<button class=\"race-watch\" type=\"button\" aria-expanded=\"false\"><svg aria-hidden=\"true\"><use href=\"#play\"/></svg>Watch it in Bloodforge</button>")
     }
     out.push("</div><div class=\"lane win\"><span class=\"who\">Windows 11</span><span class=\"path\">${r.win_path}</span>${dots_html(r.win_steps)}<b class=\"n\">${r.win_steps}</b></div>")
-    out.push("<div class=\"lane ori\"><span class=\"who\">Oriel</span><span class=\"path\">${r.ori_path}</span>")
+    out.push("<div class=\"lane ori\"><span class=\"who\">Bloodforge</span><span class=\"path\">${r.ori_path}</span>")
     if r.ori_none {
         out.push("<span class=\"dots none\" aria-hidden=\"true\">already on screen</span>")
     } else {
@@ -101,12 +101,12 @@ fn race_row_html(i: u64) -> str {
 }
 
 fn faq_html(i: u64) -> str {
-    let f = oriel.core.FAQS[i]
+    let f = bloodforge.core.FAQS[i]
     "<details itemscope itemprop=\"mainEntity\" itemtype=\"https://schema.org/Question\"><summary itemprop=\"name\">${f.q}<i></i></summary><p itemprop=\"acceptedAnswer\" itemscope itemtype=\"https://schema.org/Answer\"><span itemprop=\"text\">${f.a}</span></p></details>"
 }
 
 fn rebuilt_html(i: u64) -> str {
-    let r = oriel.core.REBUILT[i]
+    let r = bloodforge.core.REBUILT[i]
     let out = "<article><figure class=\"frame\" style=\"margin:0\">"
     if r.kind == "video" {
         out.push("<video src=\"${r.media}\" poster=\"${r.poster}\" width=\"${r.w}\" height=\"${r.h}\" muted loop playsinline autoplay preload=\"metadata\" aria-label=\"${r.aria}\"></video>")
@@ -123,10 +123,10 @@ pub fn render_index() -> str {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Oriel: a new taskbar, Start menu and Alt+Tab for Windows 11</title>
+<title>Bloodforge: a new taskbar, Start menu and Alt+Tab for Windows 11</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" data-store-price content="Oriel gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
-<link rel="canonical" href="https://tryoriel.app/">
+<meta name="description" data-store-price content="Bloodforge gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
+<link rel="canonical" href="https://bloodforge.app/">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <meta name="robots" content="max-image-preview:large">
@@ -134,19 +134,19 @@ pub fn render_index() -> str {
 <meta name="msvalidate.01" content="93F3AAD4EBAF9D0C6665415EF213D8A3">
 <link rel="preload" as="image" href="media/hero.jpg" fetchpriority="high">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Oriel">
-<meta property="og:url" content="https://tryoriel.app/">
-<meta property="og:title" content="Oriel for Windows 11">
-<meta property="og:description" data-store-price content="Oriel gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
-<meta property="og:image" content="https://tryoriel.app/media/share.jpg">
+<meta property="og:site_name" content="Bloodforge">
+<meta property="og:url" content="https://bloodforge.app/">
+<meta property="og:title" content="Bloodforge for Windows 11">
+<meta property="og:description" data-store-price content="Bloodforge gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
+<meta property="og:image" content="https://bloodforge.app/media/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Oriel's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Oriel's bar across the top">
+<meta property="og:image:alt" content="Bloodforge's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Bloodforge's bar across the top">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@tryoriel">
-<meta name="twitter:image" content="https://tryoriel.app/media/share.jpg">
-<meta name="twitter:image:alt" content="Oriel's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Oriel's bar across the top">
+<meta name="twitter:site" content="@bloodforge">
+<meta name="twitter:image" content="https://bloodforge.app/media/share.jpg">
+<meta name="twitter:image:alt" content="Bloodforge's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Bloodforge's bar across the top">
 <script type="application/ld+json">
 "###
     out.push(JSON_LD)
@@ -156,7 +156,7 @@ pub fn render_index() -> str {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..600;1,14..32,500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,500;1,500&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=oriel&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=bloodforge&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:ital,wght@1,500&text=Broken.&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,500&text=Annoying.&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,125,500&text=Garbage.&display=swap">
@@ -177,27 +177,27 @@ pub fn render_index() -> str {
 
 <header class="nav">
   <div class="nav-in edge">
-    <a class="brand" href="#top" aria-label="Oriel, back to the top"><svg class="mark"><use href="#mark"/></svg>oriel</a>
+    <a class="brand" href="#top" aria-label="Bloodforge, back to the top"><svg class="mark"><use href="#mark"/></svg>bloodforge</a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#meet">Meet Oriel</a>
+      <a href="#meet">Meet Bloodforge</a>
       <a href="#widgets">Widgets</a>
-      <a href="#why">Why Oriel</a>
+      <a href="#why">Why Bloodforge</a>
       <a href="#faq">Questions</a>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-ghost sm x-link" href="https://x.com/tryoriel" rel="me" aria-label="Oriel on X, @tryoriel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg><span>@tryoriel</span></a>
+      <a class="btn btn-ghost sm x-link" href="https://x.com/bloodforge" rel="me" aria-label="Bloodforge on X, @bloodforge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg><span>@bloodforge</span></a>
       <a class="btn btn-chrome sm" href="#buy" data-glide><span class="win4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Download for Windows</span></a>
     </div>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero" aria-label="Oriel">
+  <section class="hero" aria-label="Bloodforge">
     <div class="desk">
       <div class="desk-pic" id="desk">
         <canvas class="desk-sky" aria-hidden="true"></canvas>
         <video poster="media/hero.jpg" width="1920" height="1080" muted loop playsinline autoplay preload="auto"
-          aria-label="Oriel's bar along the top of a Windows 11 desktop, a song playing in the pill. The painting behind it changes every second and a half, and the bar takes its colours from each one: The Starry Night, The Great Wave off Kanagawa, Café Terrace at Night, Fine Wind, Clear Morning, Water Lilies, The Kiss, Starry Night Over the Rhône, Almond Blossom, Wanderer above the Sea of Fog and Sunflowers.">
+          aria-label="Bloodforge's bar along the top of a Windows 11 desktop, a song playing in the pill. The painting behind it changes every second and a half, and the bar takes its colours from each one: The Starry Night, The Great Wave off Kanagawa, Café Terrace at Night, Fine Wind, Clear Morning, Water Lilies, The Kiss, Starry Night Over the Rhône, Almond Blossom, Wanderer above the Sea of Fog and Sunflowers.">
           <source src="media/hero-960.mp4" type="video/mp4" media="(max-width: 760px)">
           <source src="media/hero.mp4" type="video/mp4">
         </video>
@@ -205,17 +205,17 @@ pub fn render_index() -> str {
         <figure class="hanging" id="hanging" aria-hidden="true">
           <span class="count"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <figcaption><span class="ttl">"###)
-    out.push(oriel.core.PAINTINGS[0].title)
+    out.push(bloodforge.core.PAINTINGS[0].title)
     out.push(r###"</span><span class="by">"###)
-    out.push(oriel.core.PAINTINGS[0].artist)
+    out.push(bloodforge.core.PAINTINGS[0].artist)
     out.push(r###"</span></figcaption>
         </figure>
       </div>
       <div class="desk-copy edge">
         <h1>Windows&nbsp;11, "###)
-    out.push(RENOVATED_HTML)
+    out.push(REFORGED_HTML)
     out.push(r###"</h1>
-        <p class="hero-sub">Oriel gives it a new Start, Alt+Tab and taskbar, all in the colours of your wallpaper.</p>
+        <p class="hero-sub">Bloodforge gives it a new Start, Alt+Tab and taskbar, all in the colours of your wallpaper.</p>
         <div class="cta">
           <a class="btn btn-chrome" href="#buy" data-glide><span class="win4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Download for Windows</span></a>
           <a class="btn-metal" href="#meet" data-metal data-radius="10"><span class="plate"></span><span class="lbl"><svg aria-hidden="true"><use href="#play"/></svg>Watch it work</span></a>
@@ -224,11 +224,11 @@ pub fn render_index() -> str {
     </div>
   </section>
 
-  <section class="story" id="story" aria-label="Why Oriel">
+  <section class="story" id="story" aria-label="Why Bloodforge">
     <div class="stage">
       <div class="lamps" aria-hidden="true"></div>
 "###)
-    for i in 0..oriel.core.STORY.len() {
+    for i in 0..bloodforge.core.STORY.len() {
         out.push("      ")
         out.push(story_scene_html(i))
         out.push("\n")
@@ -239,14 +239,14 @@ pub fn render_index() -> str {
 
   <section id="meet">
     <div class="wrap meet-head">
-      <h2 class="hello">Meet Oriel.</h2>
+      <h2 class="hello">Meet Bloodforge.</h2>
       <p class="sub">The whole bar as it runs: your apps and the time either side, the pill in the middle. A song with its cover, your day when you rest on it, a login code, a message, a sum in search.</p>
     </div>
     <div class="wrap-wide">
       <div class="film" id="film-box">
         <canvas class="ambient" width="32" height="18" aria-hidden="true"></canvas>
         <video src="media/demo.mp4" poster="media/demo.jpg" width="1920" height="1080" muted loop playsinline autoplay preload="metadata"
-          aria-label="Oriel on a desktop with a painted sunset over the wilderness, recorded as it runs. The pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message from Sam; search works out 18% of 240; and it goes back to the time."></video>
+          aria-label="Bloodforge on a desktop with a painted sunset over the wilderness, recorded as it runs. The pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message from Sam; search works out 18% of 240; and it goes back to the time."></video>
       </div>
       <ol class="moments" id="moments" aria-label="What happens in the film"></ol>
     </div>
@@ -262,15 +262,15 @@ pub fn render_index() -> str {
       </div>
       <div class="pill-film" id="pill-film">
         <video src="media/states.mp4" poster="media/states.jpg" width="1300" height="536" muted loop playsinline autoplay preload="metadata"
-          aria-label="Oriel's pill, recorded on its own on black: the time, a song with its cover, a message, a login code, a meeting coming up, files held over it, headphones connecting, and a timer."></video>
+          aria-label="Bloodforge's pill, recorded on its own on black: the time, a song with its cover, a message, a login code, a meeting coming up, files held over it, headphones connecting, and a timer."></video>
       </div>
     </div>
   </section>
 
-  <section aria-label="What Oriel does" style="padding-top:clamp(64px, 8vw, 120px)">
+  <section aria-label="What Bloodforge does" style="padding-top:clamp(64px, 8vw, 120px)">
     <div class="wrap chapters">
 "###)
-    for i in 0..oriel.core.CHAPTERS.len() {
+    for i in 0..bloodforge.core.CHAPTERS.len() {
         out.push("      ")
         out.push(chapter_html(i))
         out.push("\n")
@@ -287,7 +287,7 @@ pub fn render_index() -> str {
     <div class="wrap-wide wbrowse">
       <div class="wcats" id="wcats" role="tablist" aria-label="Kinds of widget"></div>
       <div class="wgrid" id="wgrid" role="tabpanel"></div>
-      <p class="wfine">Each picture is the widget itself, drawn by Oriel with sample figures. One that shows an account of yours needs that account connected, with a key that can only read. A few open a service's own dashboard, where the service gives its figures to no app.</p>
+      <p class="wfine">Each picture is the widget itself, drawn by Bloodforge with sample figures. One that shows an account of yours needs that account connected, with a key that can only read. A few open a service's own dashboard, where the service gives its figures to no app.</p>
     </div>
   </section>
 
@@ -296,7 +296,7 @@ pub fn render_index() -> str {
       <h2>The rest of Windows,<br>rebuilt.</h2>
       <div class="rebuilt">
 "###)
-    for i in 0..oriel.core.REBUILT.len() {
+    for i in 0..bloodforge.core.REBUILT.len() {
         out.push("        ")
         out.push(rebuilt_html(i))
         out.push("\n")
@@ -310,17 +310,17 @@ pub fn render_index() -> str {
       <div class="why-head">
         <div>
           <h2>Faster than Windows<br>at what you do all day.</h2>
-          <p class="sub">The same jobs on the same PC, counted in steps: every click, key press and typed search. Open one to watch Oriel do it.</p>
+          <p class="sub">The same jobs on the same PC, counted in steps: every click, key press and typed search. Open one to watch Bloodforge do it.</p>
         </div>
-        <div class="tally" aria-label="22 steps in Windows 11, 8 in Oriel">
+        <div class="tally" aria-label="22 steps in Windows 11, 8 in Bloodforge">
           <div class="t-win"><b>22</b><span>steps in Windows 11</span></div>
           <svg class="t-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-          <div class="t-ori"><b>8</b><span>in Oriel</span></div>
+          <div class="t-ori"><b>8</b><span>in Bloodforge</span></div>
         </div>
       </div>
       <ol class="race" id="race">
 "###)
-    for i in 0..oriel.core.RACE.len() {
+    for i in 0..bloodforge.core.RACE.len() {
         out.push("        ")
         out.push(race_row_html(i))
         out.push("\n")
@@ -334,7 +334,7 @@ pub fn render_index() -> str {
     <h2 class="center">Questions</h2>
     <div class="qa" itemscope itemtype="https://schema.org/FAQPage">
 "###)
-    for i in 0..oriel.core.FAQS.len() {
+    for i in 0..bloodforge.core.FAQS.len() {
         out.push("      ")
         out.push(faq_html(i))
         out.push("\n")
@@ -343,7 +343,7 @@ pub fn render_index() -> str {
   </section>
 
 "###)
-    out.push("  <section id=\"buy\" class=\"end\" data-sandbox-checkout=\"${oriel.core.SANDBOX_CHECKOUT}\" data-sandbox-portal=\"${oriel.core.SANDBOX_PORTAL}\">\n")
+    out.push("  <section id=\"buy\" class=\"end\" data-sandbox-checkout=\"${bloodforge.core.SANDBOX_CHECKOUT}\" data-sandbox-portal=\"${bloodforge.core.SANDBOX_PORTAL}\">\n")
     out.push(r###"    <span id="download" class="was" aria-hidden="true"></span>
     <span id="try" class="was" aria-hidden="true"></span>
     <div class="end-light" aria-hidden="true"></div>
@@ -351,11 +351,11 @@ pub fn render_index() -> str {
       <div class="metal-wrap">
         <div class="metal-mark" id="metal-mark" aria-hidden="true"><svg><use href="#mark"/></svg></div>
       </div>
-      <h2>Renovate yours.</h2>
+      <h2>Reforge yours.</h2>
       <p class="sub">One-time payment. Lifetime access on one active Windows PC.</p>
 "###)
-    out.push("      <a class=\"buy\" href=\"${oriel.core.CHECKOUT_URL}\" data-store=\"checkout\" data-metal data-rim=\"2.4\" data-pad=\"40\" data-veil=\"0.1\"><span class=\"plate\"></span><span class=\"lbl\"><svg aria-hidden=\"true\"><use href=\"#win\"/></svg>Buy Oriel<span class=\"buy-price\">$<span data-price>${oriel.core.PRICE}</span></span></span></a>\n")
-    out.push("      <p class=\"fine already\">Already bought Oriel? Get the installer and your key from the <a href=\"${oriel.core.PORTAL_URL}\" data-store=\"portal\">customer portal</a>, or email <a href=\"mailto:${oriel.core.SUPPORT_EMAIL}\">${oriel.core.SUPPORT_EMAIL}</a>.</p>\n")
+    out.push("      <a class=\"buy\" href=\"${bloodforge.core.CHECKOUT_URL}\" data-store=\"checkout\" data-metal data-rim=\"2.4\" data-pad=\"40\" data-veil=\"0.1\"><span class=\"plate\"></span><span class=\"lbl\"><svg aria-hidden=\"true\"><use href=\"#win\"/></svg>Buy Bloodforge<span class=\"buy-price\">$<span data-price>${bloodforge.core.PRICE}</span></span></span></a>\n")
+    out.push("      <p class=\"fine already\">Already bought Bloodforge? Get the installer and your key from the <a href=\"${bloodforge.core.PORTAL_URL}\" data-store=\"portal\">customer portal</a>, or email <a href=\"mailto:${bloodforge.core.SUPPORT_EMAIL}\">${bloodforge.core.SUPPORT_EMAIL}</a>.</p>\n")
     out.push(r###"      <p class="fine" id="test-mode" hidden>Test mode: these links go to Polar’s sandbox. No real charge.</p>
     </div>
   </section>
@@ -364,33 +364,33 @@ pub fn render_index() -> str {
 <footer class="foot">
   <div class="wrap foot-in">
     <div class="foot-brand">
-      <span class="brand" aria-label="Oriel"><svg class="mark"><use href="#mark"/></svg>oriel</span>
-      <p>tryoriel.app is the official home of Oriel for Windows 11.</p>
+      <span class="brand" aria-label="Bloodforge"><svg class="mark"><use href="#mark"/></svg>bloodforge</span>
+      <p>bloodforge.app is the official home of Bloodforge for Windows 11.</p>
     </div>
     <nav class="foot-col" aria-label="The page">
       <h4>Look around</h4>
-      <a href="#meet">Meet Oriel</a>
+      <a href="#meet">Meet Bloodforge</a>
       <a href="#widgets">Widgets</a>
-      <a href="#why">Why Oriel</a>
+      <a href="#why">Why Bloodforge</a>
     </nav>
     <nav class="foot-col" aria-label="Help">
       <h4>Help</h4>
       <a href="#faq">Questions</a>
-      <a href="#buy">Buy Oriel</a>
+      <a href="#buy">Buy Bloodforge</a>
 "###)
-    out.push("      <a href=\"${oriel.core.PORTAL_URL}\" data-store=\"portal\">Customer portal</a>\n")
+    out.push("      <a href=\"${bloodforge.core.PORTAL_URL}\" data-store=\"portal\">Customer portal</a>\n")
     out.push("      <a href=\"/privacy/\">Privacy</a>\n")
-    out.push("      <a href=\"mailto:${oriel.core.SUPPORT_EMAIL}\">${oriel.core.SUPPORT_EMAIL}</a>\n")
+    out.push("      <a href=\"mailto:${bloodforge.core.SUPPORT_EMAIL}\">${bloodforge.core.SUPPORT_EMAIL}</a>\n")
     out.push(r###"    </nav>
     <nav class="foot-col" aria-label="Follow">
       <h4>Follow</h4>
 "###)
-    out.push("      <a class=\"social\" href=\"${oriel.core.X_URL}\" rel=\"me\" aria-label=\"Oriel on X, @tryoriel\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z\"/></svg>@tryoriel</a>\n")
+    out.push("      <a class=\"social\" href=\"${bloodforge.core.X_URL}\" rel=\"me\" aria-label=\"Bloodforge on X, @bloodforge\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z\"/></svg>@bloodforge</a>\n")
     out.push(r###"    </nav>
   </div>
 </footer>
 
-<script src="/oriel.js"></script>
+<script src="/bloodforge.js"></script>
 </body>
 </html>
 "###)

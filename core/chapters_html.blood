@@ -1,5 +1,5 @@
 /// HTML fragments for the pill-state and film-moment chapter lists.
-namespace oriel.core
+namespace bloodforge.core
 
 pub fn now_list_html() -> str {
     let out = ""

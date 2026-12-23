@@ -1,6 +1,6 @@
 /// Each feature's film starts as its card in lamps and comes into focus on
 /// its own once most of it is in view.
-namespace oriel.client
+namespace bloodforge.client
 
 priv const STEPS: [f64; 6] = [0.72, 0.52, 0.37, 0.26, 0.18, 0.12]
 priv const MOSTLY: f64 = 0.65
@@ -36,7 +36,7 @@ pub struct CardsState {
 }
 
 fn build(mut card: CardState) needs { Js } {
-    let c0 = oriel.core.clamp_f64(dom_client_w(card.fig) / 72.0, 4.0, 13.0)
+    let c0 = bloodforge.core.clamp_f64(dom_client_w(card.fig) / 72.0, 4.0, 13.0)
     card.c0 = c0
     if lamps_set_cell(mut card.lamps, c0) {
         card.cols = card.lamps.cols
@@ -46,7 +46,7 @@ fn build(mut card: CardState) needs { Js } {
         } else {
             let cap_frac: f64 = if card.kind_code == 0u8 { 0.2 } else { 0.24 }
             let yfrac: f64 = if card.kind_code == 0u8 { 0.3 } else { 0.5 }
-            let cap = oriel.core.round_u64(card.rows.to_f64() * cap_frac).to_f64()
+            let cap = bloodforge.core.round_u64(card.rows.to_f64() * cap_frac).to_f64()
             card.mask = word_mask(card.word, card.cols, card.rows, cap, yfrac)
         }
     }
@@ -188,7 +188,7 @@ pub fn cards_tick(mut s: CardsState, ctx: Ctx) needs { Js } {
                 spectrum(c.lamps, now)
             } else if c.kind_code == 1u8 {
                 lamps_fill(c.lamps, 0.0, 0.0, 0.0, 1.0)
-                let k = oriel.core.clamp_f64((now - c.lit) / 600.0, 0.0, 1.0)
+                let k = bloodforge.core.clamp_f64((now - c.lit) / 600.0, 0.0, 1.0)
                 let alpha = if k < 1.0 { k } else { 0.93 + 0.07 * std.f64.sin(now / 47.0) }
                 dom_c2d_global_alpha(c.lamps.g, alpha)
                 if c.seg != 0u32 {

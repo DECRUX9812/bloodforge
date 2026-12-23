@@ -1,7 +1,7 @@
 /// Raw browser bridge: every function here is implemented by `web/host.js`.
 /// Strings cross as UTF-8 `[u8]` slices; element, list, canvas and GL handles are
 /// opaque `u32` tokens minted by the host.
-namespace oriel.client
+namespace bloodforge.client
 
 extern service Js {
     // ---- DOM ----

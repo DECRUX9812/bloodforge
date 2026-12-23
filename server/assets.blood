@@ -1,5 +1,5 @@
-/// Static asset serving for the Oriel server: content types and safe file reads.
-namespace oriel
+/// Static asset serving for the Bloodforge server: content types and safe file reads.
+namespace bloodforge
 
 pub fn content_type(path: str) -> str {
     let lower: str = std.text.ascii_lower_str(path)
@@ -41,8 +41,8 @@ fn has_unsafe_path(s: str) -> bool {
 }
 
 fn static_rel_path(url_path: str) -> Option<str> {
-    if url_path == "/oriel.js" { return .Some("web/host.js") }
-    if url_path == "/oriel.wasm" { return .Some("web/oriel.wasm") }
+    if url_path == "/bloodforge.js" { return .Some("web/host.js") }
+    if url_path == "/bloodforge.wasm" { return .Some("web/bloodforge.wasm") }
     if url_path == "/favicon.ico" { return .Some("media/favicon.ico") }
     if url_path == "/favicon.svg" { return .Some("media/favicon.svg") }
     if url_path.starts_with("/media/") {

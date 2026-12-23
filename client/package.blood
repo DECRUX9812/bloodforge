@@ -1,9 +1,9 @@
 Package {
-    name: "oriel.client"
+    name: "bloodforge.client"
     version: "0.1.0"
-    deps: [Dep { name: "oriel.core" }]
+    deps: [Dep { name: "bloodforge.core" }]
     ffi: Ffi {
-        symbols: ["js_*", "oriel_*"]
+        symbols: ["js_*", "bloodforge_*"]
         common: Link { ld_flags: ["--allow-undefined"] }
     }
 }

@@ -1,7 +1,7 @@
 /// Convenience wrappers over the raw `Js` bridge. Each function is needs-free:
 /// it provides the extern `Js` service locally, so page modules call `dom.*`
 /// without threading `needs { Js }` through every helper.
-namespace oriel.client
+namespace bloodforge.client
 
 // ---- DOM ----
 pub fn dom_query(sel: str) -> u32 needs { Js } { provide { Js } { Js.js_query(sel) } }

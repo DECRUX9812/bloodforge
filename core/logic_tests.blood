@@ -1,4 +1,4 @@
-namespace oriel.core
+namespace bloodforge.core
 
 test "content counts match the original page" {
     assert PAINTINGS.len() == 10u64

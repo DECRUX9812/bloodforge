@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Playwright-core verification harness for the Blood rewrite of tryoriel.app.
+// Playwright-core verification harness for the Blood rewrite of bloodforge.app.
 //
 //   node tools/verify.mjs --url http://127.0.0.1:8080 \
 //        --out ~/.capy/work/verify/shots \
-//        [--reference http://127.0.0.1:8098]
+//        [--reference <url>]
 //
 // Exits 0 only when every assertion passes and the rewrite page logs no
 // console errors or uncaught page errors.
@@ -30,7 +30,7 @@ function usage() {
 
   --url <url>         Rewrite base URL (default http://127.0.0.1:8080)
   --out <dir>         Screenshot output directory (default ~/.capy/work/verify/shots)
-  --reference <url>   Optional original-site URL to screenshot for comparison
+  --reference <url>   Optional URL of another page to screenshot for comparison
   -h, --help          Show this help`);
 }
 
@@ -532,11 +532,11 @@ async function runHttpChecks(baseUrl) {
       );
   }
   {
-    const r = await get('/oriel.wasm');
-    if (!r.ok) record('GET /oriel.wasm -> 200 application/wasm', false, `fetch failed: ${r.error}`);
+    const r = await get('/bloodforge.wasm');
+    if (!r.ok) record('GET /bloodforge.wasm -> 200 application/wasm', false, `fetch failed: ${r.error}`);
     else
       record(
-        'GET /oriel.wasm -> 200 application/wasm',
+        'GET /bloodforge.wasm -> 200 application/wasm',
         r.status === 200 && r.type.toLowerCase().startsWith('application/wasm'),
         `status=${r.status} type=${r.type} bytes=${r.bytes}`,
       );

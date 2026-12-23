@@ -1,5 +1,5 @@
 /// HTML fragments for the widget wall, built from the shared widget list.
-namespace oriel.core
+namespace bloodforge.core
 
 pub fn widget_tile_html(id: str, copy: bool) -> str {
     let idx = match widget_index(id) {

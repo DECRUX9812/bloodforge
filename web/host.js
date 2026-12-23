@@ -1,4 +1,4 @@
-// Browser runtime for the Blood client (oriel.wasm).
+// Browser runtime for the Blood client (bloodforge.wasm).
 // This file is only the browser binding: it loads the Wasm module, exposes raw
 // DOM / Canvas2D / WebGL / video calls as `env.js_*` imports, and forwards
 // browser events and animation frames into the Blood exports. All site logic
@@ -83,9 +83,9 @@
     }
     let ret = 0;
     try {
-      ret = wasm.oriel_event(handle, cb >>> 0, elHandle >>> 0, targetHandle >>> 0, a, b, c) >>> 0;
+      ret = wasm.bloodforge_event(handle, cb >>> 0, elHandle >>> 0, targetHandle >>> 0, a, b, c) >>> 0;
     } catch (err) {
-      console.error('Oriel: event handler trapped', err);
+      console.error('Bloodforge: event handler trapped', err);
     }
     if (ret && e.cancelable) e.preventDefault();
   };
@@ -185,7 +185,7 @@
       document.addEventListener(type, (ev) => dispatch(cb, 0, 0, ev), listenerOpts(type));
     },
     js_timeout: (cb, ms) => {
-      setTimeout(() => { if (wasm && handle) { try { wasm.oriel_event(handle, cb >>> 0, 0, 0, 0, 0, 0); } catch (err) { console.error(err); } } }, ms);
+      setTimeout(() => { if (wasm && handle) { try { wasm.bloodforge_event(handle, cb >>> 0, 0, 0, 0, 0, 0); } catch (err) { console.error(err); } } }, ms);
     },
     js_focus: (id) => { const e = el(id); if (e) e.focus({ preventScroll: true }); },
     js_matches: (id, sp, slen) => { const e = el(id); return !!(e && e.matches(readStr(sp, slen))); },
@@ -369,7 +369,7 @@
   const boot = async () => {
     const script = document.currentScript;
     const base = script && script.src ? new URL('.', script.src) : new URL('/', location.href);
-    const wasmUrl = new URL('oriel.wasm', base).href;
+    const wasmUrl = new URL('bloodforge.wasm', base).href;
     try {
       const res = await fetch(wasmUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -378,25 +378,25 @@
       wasm = instance.exports;
       memory = wasm.memory;
       if (wasm.__wasm_call_ctors) wasm.__wasm_call_ctors();
-      handle = wasm.oriel_init();
+      handle = wasm.bloodforge_init();
     } catch (err) {
-      console.error('Oriel: failed to start the Blood client', err);
+      console.error('Bloodforge: failed to start the Blood client', err);
       return;
     }
 
     const frame = (now) => {
       if (wasm && handle) {
-        try { wasm.oriel_tick(handle, now); } catch (err) { console.error('Oriel: tick trapped', err); }
+        try { wasm.bloodforge_tick(handle, now); } catch (err) { console.error('Bloodforge: tick trapped', err); }
       }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
 
     window.addEventListener('scroll', () => {
-      if (wasm && handle) { try { wasm.oriel_scroll(handle); } catch (err) { console.error(err); } }
+      if (wasm && handle) { try { wasm.bloodforge_scroll(handle); } catch (err) { console.error(err); } }
     }, { passive: true });
     window.addEventListener('resize', () => {
-      if (wasm && handle) { try { wasm.oriel_resize(handle); } catch (err) { console.error(err); } }
+      if (wasm && handle) { try { wasm.bloodforge_resize(handle); } catch (err) { console.error(err); } }
     }, { passive: true });
 
     const fonts = document.fonts && document.fonts.ready
@@ -406,7 +406,7 @@
         ])
       : Promise.resolve();
     fonts.then(() => {
-      if (wasm && handle) { try { wasm.oriel_fonts_ready(handle); } catch (err) { console.error(err); } }
+      if (wasm && handle) { try { wasm.bloodforge_fonts_ready(handle); } catch (err) { console.error(err); } }
     });
   };
 

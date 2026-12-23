@@ -1,14 +1,14 @@
-namespace oriel
+namespace bloodforge
 
 test "index page starts with doctype and has no analytics" {
     let html = render_index()
     assert html.starts_with("<!doctype html>")
     assert html.contains("<html lang=\"en\">")
-    assert html.contains("<title>Oriel: a new taskbar, Start menu and Alt+Tab for Windows 11</title>")
-    assert html.contains("https://tryoriel.app/")
+    assert html.contains("<title>Bloodforge: a new taskbar, Start menu and Alt+Tab for Windows 11</title>")
+    assert html.contains("https://bloodforge.app/")
     assert html.contains("google-site-verification")
     assert html.contains("msvalidate.01")
-    assert html.contains("<script src=\"/oriel.js\"></script>")
+    assert html.contains("<script src=\"/bloodforge.js\"></script>")
     assert html.contains("</html>")
     assert !html.contains("_vercel")
     assert !html.contains("window.va")
@@ -18,8 +18,8 @@ test "index page starts with doctype and has no analytics" {
 
 test "index page renders every FAQ question and 14 details" {
     let html = render_index()
-    for i in 0..oriel.core.FAQS.len() {
-        assert html.contains(oriel.core.FAQS[i].q)
+    for i in 0..bloodforge.core.FAQS.len() {
+        assert html.contains(bloodforge.core.FAQS[i].q)
     }
     assert html.split("<details").len() - 1u64 == 14u64
     assert html.contains("<h2 class=\"center\">Questions</h2>")
@@ -29,20 +29,20 @@ test "index page renders every FAQ question and 14 details" {
 
 test "index page renders every chapter and race row" {
     let html = render_index()
-    for i in 0..oriel.core.CHAPTERS.len() {
-        assert html.contains(oriel.core.CHAPTERS[i].title)
+    for i in 0..bloodforge.core.CHAPTERS.len() {
+        assert html.contains(bloodforge.core.CHAPTERS[i].title)
     }
     assert html.split("<article class=\"ch").len() - 1u64 == 6u64
     assert html.contains("<article class=\"ch flip\">")
     assert html.contains("<article class=\"ch wide\">")
-    for i in 0..oriel.core.RACE.len() {
-        assert html.contains(oriel.core.RACE[i].title)
+    for i in 0..bloodforge.core.RACE.len() {
+        assert html.contains(bloodforge.core.RACE[i].title)
     }
     assert html.split("</li>").len() - 1u64 == 7u64
     assert html.contains("<li class=\"open\" data-film=\"media/switch.mp4\">")
     assert html.contains("<span class=\"dots none\" aria-hidden=\"true\">already on screen</span>")
     assert html.contains("preload=\"none\"")
-    assert html.contains("Watch it in Oriel")
+    assert html.contains("Watch it in Bloodforge")
     assert html.contains("Counted on Windows 11 with its own apps and settings")
 }
 
@@ -53,25 +53,25 @@ test "hero has ten count dots and the first is on" {
     assert html.split("<i class=\"on\"></i>").len() - 1u64 == 1u64
     assert html.contains("<span class=\"ttl\">The Starry Night</span>")
     assert html.contains("<span class=\"by\">Vincent van Gogh, 1889</span>")
-    assert html.contains("Windows&nbsp;11, <span class=\"dotword\" data-word=\"renovated.\"")
+    assert html.contains("Windows&nbsp;11, <span class=\"dotword\" data-word=\"reforged.\"")
     assert html.contains("media/hero-960.mp4")
     assert html.contains("media/hero.mp4")
 }
 
 test "buy section carries the checkout link and price" {
     let html = render_index()
-    assert html.contains(oriel.core.CHECKOUT_URL)
-    assert html.contains(oriel.core.SANDBOX_CHECKOUT)
-    assert html.contains(oriel.core.SANDBOX_PORTAL)
-    assert html.contains(oriel.core.PORTAL_URL)
-    assert html.contains(oriel.core.SUPPORT_EMAIL)
+    assert html.contains(bloodforge.core.CHECKOUT_URL)
+    assert html.contains(bloodforge.core.SANDBOX_CHECKOUT)
+    assert html.contains(bloodforge.core.SANDBOX_PORTAL)
+    assert html.contains(bloodforge.core.PORTAL_URL)
+    assert html.contains(bloodforge.core.SUPPORT_EMAIL)
     assert html.contains("data-price>4.99</span>")
-    assert html.contains("Renovate yours.")
+    assert html.contains("Reforge yours.")
     assert html.contains("One-time payment. Lifetime access on one active Windows PC.")
     assert html.contains("id=\"metal-mark\"")
     assert html.contains("id=\"mark-clip\"")
     assert html.contains("id=\"test-mode\" hidden")
-    assert html.contains("tryoriel.app is the official home of Oriel for Windows 11.")
+    assert html.contains("bloodforge.app is the official home of Bloodforge for Windows 11.")
 }
 
 test "widgets section shows 115 and the empty client containers" {
@@ -93,8 +93,8 @@ test "story scenes are pre-split for the client" {
     assert html.contains("<div class=\"scene\" data-src=\"media/led/starry.jpg\" data-shade=\".18\"><p class=\"ws\"><span class=\"w\" style=\"--i:0\">Your</span> <span class=\"w\" style=\"--i:1\">wallpaper</span> <span class=\"w\" style=\"--i:2\">is</span> <span class=\"dotword w\" style=\"--i:3\" data-word=\"art.\">art.</span></p></div>")
     assert html.contains("<div class=\"scene\" data-ground=\"#2c2c2e\" data-shade=\"0\"><p class=\"ws glitch\"><span class=\"w\" style=\"--i:0\">Windows</span> <span class=\"w\" style=\"--i:1\">11</span><span class=\"typed\"><span class=\"c\" style=\"--i:0\"> </span><span class=\"c\" style=\"--i:1\">i</span><span class=\"c\" style=\"--i:2\">s</span><span class=\"c\" style=\"--i:3\">n</span><span class=\"c\" style=\"--i:4\">’</span><span class=\"c\" style=\"--i:5\">t</span><span class=\"c\" style=\"--i:6\">.</span></span></p></div>")
     assert html.contains("<div class=\"scene\" data-src=\"media/led/eye.mp4\" data-place=\"left\" data-shade=\".3\"><p class=\"ws\"><span class=\"dotword w\" style=\"--i:0\" data-word=\"but\">But</span> <span class=\"w\" style=\"--i:1\">it</span> <span class=\"w\" style=\"--i:2\">could</span> <span class=\"w\" style=\"--i:3\">be.</span></p></div>")
-    for i in 0..oriel.core.STORY.len() {
-        let s = oriel.core.STORY[i]
+    for i in 0..bloodforge.core.STORY.len() {
+        let s = bloodforge.core.STORY[i]
         if s.src != "" {
             assert html.contains("data-src=\"${s.src}\"")
         }
@@ -105,18 +105,18 @@ test "story scenes are pre-split for the client" {
             assert html.contains("data-place=\"${s.place}\"")
         }
     }
-    for i in 0..oriel.core.PRESS.len() {
-        assert html.contains(oriel.core.PRESS[i].word)
-        assert html.contains(oriel.core.PRESS[i].cite)
+    for i in 0..bloodforge.core.PRESS.len() {
+        assert html.contains(bloodforge.core.PRESS[i].word)
+        assert html.contains(bloodforge.core.PRESS[i].cite)
     }
 }
 
 test "rebuilt section renders all three features" {
     let html = render_index()
     assert html.contains("<h2>The rest of Windows,<br>rebuilt.</h2>")
-    for i in 0..oriel.core.REBUILT.len() {
-        assert html.contains(oriel.core.REBUILT[i].title)
-        assert html.contains(oriel.core.REBUILT[i].was)
+    for i in 0..bloodforge.core.REBUILT.len() {
+        assert html.contains(bloodforge.core.REBUILT[i].title)
+        assert html.contains(bloodforge.core.REBUILT[i].was)
     }
     assert html.contains("loading=\"lazy\"")
     assert html.contains("media/search.mp4")

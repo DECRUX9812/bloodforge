@@ -1,7 +1,7 @@
 /// The lamp wall: pictures drawn small (one pixel per lamp) and shown large
 /// through a CSS lamp mask, with a blurred copy behind for the glow. Also the
 /// word/seven-segment/spectrum card masks used by the story and chapter films.
-namespace oriel.client
+namespace bloodforge.client
 
 pub struct Lamps {
     pub host: u32 = 0u32,
@@ -34,12 +34,12 @@ pub fn lamps_new(host: u32) -> Lamps needs { Js } {
 }
 
 pub fn lamps_set_cell(mut l: Lamps, cell_in: f64) -> bool needs { Js } {
-    let cell = oriel.core.round_u64(cell_in)
+    let cell = bloodforge.core.round_u64(cell_in)
     let cell = if cell < 2u64 { 2u64 } else { cell }
     let w = dom_client_w(l.host)
     let h = dom_client_h(l.host)
-    let cols = oriel.core.ceil_u64(w / cell.to_f64()) + 1u64
-    let rows = oriel.core.ceil_u64(h / cell.to_f64()) + 1u64
+    let cols = bloodforge.core.ceil_u64(w / cell.to_f64()) + 1u64
+    let rows = bloodforge.core.ceil_u64(h / cell.to_f64()) + 1u64
     if cell == l.cell.to_u64() && cols == l.cols.to_u64() && rows == l.rows.to_u64() {
         return false
     }
@@ -55,7 +55,7 @@ pub fn lamps_set_cell(mut l: Lamps, cell_in: f64) -> bool needs { Js } {
     dom_style(l.host, "--cell", "${cell}px")
     let blur = cell.to_f64() * 0.85
     let blur = if blur < 3.0 { 3.0 } else { blur }
-    dom_style(l.host, "--blur", "${oriel.core.fmt1(blur)}px")
+    dom_style(l.host, "--blur", "${bloodforge.core.fmt1(blur)}px")
     dom_c2d_smoothing(l.g, true, true)
     true
 }
@@ -108,17 +108,17 @@ pub fn raster_word(text: str, lamps_tall: f64, fatten: f64) -> WordRaster needs 
     let canvas = dom_create_canvas("")
     let ctx = dom_c2d(canvas, true)
     let size = (lamps_tall * s) / 0.72
-    let font = "500 ${oriel.core.fmt2(size)}px \"Plus Jakarta Sans\", \"Inter\", \"Segoe UI\", sans-serif"
+    let font = "500 ${bloodforge.core.fmt2(size)}px \"Plus Jakarta Sans\", \"Inter\", \"Segoe UI\", sans-serif"
     dom_c2d_font(ctx, font)
     let m: [f64; 5] = [0.0, 0.0, 0.0, 0.0, 0.0]
     dom_c2d_measure(ctx, text, mut m)
-    let asc = oriel.core.ceil_u64(if m[1] > 0.0 { m[1] } else { size * 0.75 })
-    let desc = oriel.core.ceil_u64(if m[2] > 0.0 { m[2] } else { 0.0 })
-    let left = oriel.core.ceil_u64(if m[3] > 0.0 { m[3] } else { 0.0 })
-    let right = oriel.core.ceil_u64(if m[4] > 0.0 { m[4] } else { m[0] })
+    let asc = bloodforge.core.ceil_u64(if m[1] > 0.0 { m[1] } else { size * 0.75 })
+    let desc = bloodforge.core.ceil_u64(if m[2] > 0.0 { m[2] } else { 0.0 })
+    let left = bloodforge.core.ceil_u64(if m[3] > 0.0 { m[3] } else { 0.0 })
+    let right = bloodforge.core.ceil_u64(if m[4] > 0.0 { m[4] } else { m[0] })
     let pad = s * 2.0
-    let cw = oriel.core.ceil_u64((left.to_f64() + right.to_f64() + 2.0 * pad) / s) * 8u64
-    let ch = oriel.core.ceil_u64((asc.to_f64() + desc.to_f64() + 2.0 * pad) / s) * 8u64
+    let cw = bloodforge.core.ceil_u64((left.to_f64() + right.to_f64() + 2.0 * pad) / s) * 8u64
+    let ch = bloodforge.core.ceil_u64((asc.to_f64() + desc.to_f64() + 2.0 * pad) / s) * 8u64
     dom_c2d_size(ctx, cw.to_u32(), ch.to_u32())
     dom_c2d_font(ctx, font)
     dom_c2d_fill(ctx, 255.0, 255.0, 255.0, 1.0)
@@ -159,7 +159,7 @@ pub fn raster_word(text: str, lamps_tall: f64, fatten: f64) -> WordRaster needs 
             }
         }
     }
-    let base = oriel.core.round_u64((pad + asc.to_f64()) / s).to_i64()
+    let base = bloodforge.core.round_u64((pad + asc.to_f64()) / s).to_i64()
     WordRaster { lit: lit, x0: x0, y0: y0, x1: x1, y1: y1, base: base }
 }
 
@@ -183,15 +183,15 @@ pub fn dot_words_in(root: u32) needs { Js } {
         let bottom = if r.base > top + 1i64 { r.base } else { top + 1i64 }
         let w = r.x1 - r.x0 + 1i64
         let h = bottom - top
-        let height_em = oriel.core.fmt3((h.to_f64() / tall) * 0.72)
+        let height_em = bloodforge.core.fmt3((h.to_f64() / tall) * 0.72)
         let svg = "<svg viewBox=\"0 0 ${w} ${h}\" aria-hidden=\"true\" style=\"height:${height_em}em\">"
         for k in 0..r.lit.len() {
             let v = r.lit[k]
             let x = (v & 0xffffu32).to_i64()
             let y = (v >> 16u32).to_i64()
             if y < bottom {
-                let rx = oriel.core.fmt2((x - r.x0).to_f64() + 0.08)
-                let ry = oriel.core.fmt2((y - top).to_f64() + 0.08)
+                let rx = bloodforge.core.fmt2((x - r.x0).to_f64() + 0.08)
+                let ry = bloodforge.core.fmt2((y - top).to_f64() + 0.08)
                 svg.push("<rect x=\"${rx}\" y=\"${ry}\" width=\".84\" height=\".84\" rx=\".16\" style=\"--r:${y - top}\"/>")
             }
         }
@@ -216,7 +216,7 @@ pub fn word_mask(text: str, cols: u32, rows: u32, cap_in: f64, y_frac: f64) -> u
     let fit = cols.to_f64() * 0.86
     let span = r.x1 - r.x0 + 1i64
     if span.to_f64() > fit {
-        let next = oriel.core.floor_u64((cap * fit) / span.to_f64())
+        let next = bloodforge.core.floor_u64((cap * fit) / span.to_f64())
         cap = if next < 6u64 { 6.0 } else { next.to_f64() }
         r = raster_word(text, cap, 0.55)
     }
@@ -225,8 +225,8 @@ pub fn word_mask(text: str, cols: u32, rows: u32, cap_in: f64, y_frac: f64) -> u
     dom_c2d_size(ctx, cols, rows)
     let w = r.x1 - r.x0 + 1i64
     let h = r.y1 - r.y0 + 1i64
-    let ox = oriel.core.round_u64((cols.to_f64() - w.to_f64()) / 2.0).to_i64() - r.x0
-    let oy = oriel.core.round_u64(rows.to_f64() * y_frac - h.to_f64() / 2.0).to_i64() - r.y0
+    let ox = bloodforge.core.round_u64((cols.to_f64() - w.to_f64()) / 2.0).to_i64() - r.x0
+    let oy = bloodforge.core.round_u64(rows.to_f64() * y_frac - h.to_f64() / 2.0).to_i64() - r.y0
     let n = cols.to_u64() * rows.to_u64() * 4u64
     let buf: Vec<u8> = Vec.with_capacity<u8>(n)
     for _ in 0..n { buf.push(0u8) }
@@ -283,13 +283,13 @@ pub fn seg_mask(text: str, cols: u32, rows: u32) -> u32 needs { Js } {
         if ch == 32u32 { units += 4u64 } else { units += 6u64 }
         idx += 1u64
     }
-    let u0 = oriel.core.floor_u64((cols.to_f64() * 0.84) / units.to_f64())
+    let u0 = bloodforge.core.floor_u64((cols.to_f64() * 0.84) / units.to_f64())
     let u = if u0 < 1u64 { 1u64 } else { u0 }
     let canvas = dom_create_canvas("")
     let ctx = dom_c2d(canvas, true)
     dom_c2d_size(ctx, cols, rows)
-    let x0 = oriel.core.round_u64((cols.to_f64() - (units * u).to_f64()) / 2.0).to_i64()
-    let y0 = oriel.core.round_u64((rows.to_f64() - (11u64 * u).to_f64()) / 2.0).to_i64()
+    let x0 = bloodforge.core.round_u64((cols.to_f64() - (units * u).to_f64()) / 2.0).to_i64()
+    let y0 = bloodforge.core.round_u64((rows.to_f64() - (11u64 * u).to_f64()) / 2.0).to_i64()
     let x = x0
     let ci: u64 = 0u64
     for ch in text.chars() {
@@ -323,10 +323,10 @@ pub fn spectrum(l: Lamps, t: f64) needs { Js } {
     let rows = l.rows.to_f64()
     dom_c2d_fill(l.g, 0.0, 0.0, 0.0, 1.0)
     dom_c2d_fill_rect(l.g, 0.0, 0.0, cols, rows)
-    let bars = oriel.core.floor_u64((cols - 2.0) / 3.0)
-    let x0 = oriel.core.round_u64((cols - (bars.to_f64() * 3.0 - 1.0)) / 2.0)
-    let floor_y = oriel.core.round_u64(rows * 0.9)
-    let top_y = oriel.core.round_u64(rows * 0.5)
+    let bars = bloodforge.core.floor_u64((cols - 2.0) / 3.0)
+    let x0 = bloodforge.core.round_u64((cols - (bars.to_f64() * 3.0 - 1.0)) / 2.0)
+    let floor_y = bloodforge.core.round_u64(rows * 0.9)
+    let top_y = bloodforge.core.round_u64(rows * 0.5)
     let beat_cos = std.f64.cos((t / 500.0) * std.f64.PI)
     let beat = std.f64.pow(if beat_cos > 0.0 { beat_cos } else { 0.0 }, 6.0)
     for i in 0..bars {
@@ -335,8 +335,8 @@ pub fn spectrum(l: Lamps, t: f64) needs { Js } {
             + 0.18 * std.f64.sin(t / 310.0 + i.to_f64() * 1.7)
             + 0.14 * std.f64.sin(t / 170.0 + i.to_f64() * 0.6)
             + beat * (0.32 - 0.24 * f)
-        let vc = oriel.core.clamp_f64(v, 0.04, 1.0)
-        let h0 = oriel.core.round_u64(vc * (floor_y - top_y).to_f64())
+        let vc = bloodforge.core.clamp_f64(v, 0.04, 1.0)
+        let h0 = bloodforge.core.round_u64(vc * (floor_y - top_y).to_f64())
         let h = if h0 < 1u64 { 1u64 } else { h0 }
         for k in 0..h {
             let y = floor_y - k

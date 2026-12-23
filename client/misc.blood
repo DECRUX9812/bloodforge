@@ -1,6 +1,6 @@
 /// Sandbox links, the glide down to the buy section, and the buy button that
 /// leans towards the pointer.
-namespace oriel.client
+namespace bloodforge.client
 
 pub const CB_GLIDE: u32 = 10u32
 pub const CB_GLIDE_STOP: u32 = 11u32
@@ -122,7 +122,7 @@ pub fn misc_tick(mut s: MiscState, ctx: Ctx) needs { Js } {
     if s.glide_active {
         let t0 = if s.glide_lasts > 0.0 { (ctx.now - s.glide_began) / s.glide_lasts } else { 1.0 }
         let t = if t0 < 0.0 { 0.0 } else if t0 > 1.0 { 1.0 } else { t0 }
-        dom_scroll_to(s.glide_from + (s.glide_end - s.glide_from) * oriel.core.ease_glide(t))
+        dom_scroll_to(s.glide_from + (s.glide_end - s.glide_from) * bloodforge.core.ease_glide(t))
         if t >= 1.0 {
             s.glide_active = false
             dom_scroll_behavior_auto(false)
@@ -139,10 +139,10 @@ pub fn misc_tick(mut s: MiscState, ctx: Ctx) needs { Js } {
                 s.lean_y = 0.0
                 s.lean_run = false
             }
-            dom_style(s.buy, "--mx", "${oriel.core.fmt2(s.lean_x)}px")
-            dom_style(s.buy, "--my", "${oriel.core.fmt2(s.lean_y)}px")
-            dom_style(s.buy, "--lx", "${oriel.core.fmt2(s.lean_x * 0.4)}px")
-            dom_style(s.buy, "--ly", "${oriel.core.fmt2(s.lean_y * 0.4)}px")
+            dom_style(s.buy, "--mx", "${bloodforge.core.fmt2(s.lean_x)}px")
+            dom_style(s.buy, "--my", "${bloodforge.core.fmt2(s.lean_y)}px")
+            dom_style(s.buy, "--lx", "${bloodforge.core.fmt2(s.lean_x * 0.4)}px")
+            dom_style(s.buy, "--ly", "${bloodforge.core.fmt2(s.lean_y * 0.4)}px")
         }
     }
 }

@@ -1,8 +1,8 @@
-/// The landing page stylesheet, kept verbatim from tryoriel.app.
-namespace oriel
+/// The landing page stylesheet.
+namespace bloodforge
 
 pub const CSS: str = r###"
-  /* Oriel's page, in the launch film's world (2026-12-04): black, the app
+  /* Bloodforge's page, in the launch film's world (2026-12-04): black, the app
      itself recorded on paintings as the colour, and the film's own devices on
      top of that: pictures shown in lamps, words spelt out in lamps, and the
      press's words in italics of their own. Type is Inter at a regular weight;
@@ -145,13 +145,13 @@ pub const CSS: str = r###"
   .dotword svg { display: inline-block; height: .76em; width: auto; vertical-align: baseline; fill: currentColor; overflow: visible; }
 
   /* ---------- the opening: a desktop ----------
-     The page opens on a Windows desktop, Oriel's bar along its top, a new
+     The page opens on a Windows desktop, Bloodforge's bar along its top, a new
      painting behind it every second and a half, the bar taking each one's
      colours. */
   .hero { padding: 0; overflow-x: clip; } /* (the metal button's halo is drawn past its edges, but not past the screen's) */
   /* The desktop starts at the very top of the page, under the header, and the
      strip under the header is the painting's colours carried up from just under
-     Oriel's bar, blurred, changing with each painting the way the bar's colours
+     Bloodforge's bar, blurred, changing with each painting the way the bar's colours
      do, so that the header is frosted glass over the painting rather than a
      black band (Tristan, 2026-12-05: "i dont like the black i want it to be
      blured or transparent/blurred"). */
@@ -175,7 +175,7 @@ pub const CSS: str = r###"
   .cta .btn-metal { height: 38px; padding: 0 17px; border-radius: 10px; font-size: 14.5px; }
   .cta .btn-metal > .lbl { gap: 8px; }
   .cta .btn-metal svg { width: 11px; height: 11px; }
-  /* "renovated." in lamps, the way the film spells its words, lit a row at a time as the page opens */
+  /* "reforged." in lamps, the way the film spells its words, lit a row at a time as the page opens */
   h1 .dotword svg { height: .78em; filter: drop-shadow(0 2px 22px rgba(0, 0, 0, .4)); }
   h1 .dotword path { opacity: 0; animation: lit .01s steps(1) forwards; animation-delay: calc(var(--r, 0) * 42ms + 380ms); }
   /* the painting on the desktop now, named the way a gallery names it */
@@ -249,7 +249,7 @@ pub const CSS: str = r###"
   .story-bar i { width: 6px; height: 6px; border-radius: 1.5px; background: rgba(255, 255, 255, .22); transition: background .2s ease; }
   .story-bar i.on { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
 
-  /* ---------- meet Oriel: the whole bar, recorded ---------- */
+  /* ---------- meet Bloodforge: the whole bar, recorded ---------- */
   .hello { font: 500 clamp(2.8rem, 1rem + 5vw, 6rem)/1 var(--jak); letter-spacing: -.02em; }
   .meet-head { margin-bottom: 48px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; }
   .meet-head .sub { margin-top: 0; justify-self: end; }
@@ -345,7 +345,7 @@ pub const CSS: str = r###"
   .rebuilt em { font-style: normal; color: var(--ink); }
 
   /* ---------- faster than Windows ----------
-     The same jobs, counted in steps: Windows 11 in grey, Oriel in white,
+     The same jobs, counted in steps: Windows 11 in grey, Bloodforge in white,
      each step a lamp, lit as the row comes into view. */
   .why-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px 64px; align-items: end; }
   .tally { display: flex; align-items: center; gap: 22px; padding-bottom: 6px; }
@@ -485,7 +485,10 @@ pub const CSS: str = r###"
   }
   @media (max-width: 760px) {
     .nav-links { display: none; }
-    .nav-in { gap: 16px; }
+    .nav-in { gap: 8px; }
+    .nav .brand { font-size: 17px; gap: .12em; }
+    .nav-cta { gap: 6px; }
+    .nav-cta .btn.sm { padding: 0 9px; font-size: 13px; gap: 5px; }
     .desk { display: block; }
     .desk-pic { height: auto; padding-top: calc(var(--head) + 125%); } /* (the film 4:5, under the strip) */
     .desk-shade { background: linear-gradient(to top, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 38%); }

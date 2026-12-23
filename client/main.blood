@@ -1,7 +1,7 @@
 /// Blood client entry points called by `web/host.js`.
 /// State lives in a `std.hot` box so every export can take it, mutate it and
 /// put it back without globals.
-namespace oriel.client
+namespace bloodforge.client
 
 @derive(Copy)
 pub struct Ctx {
@@ -45,8 +45,8 @@ fn ctx_of(s: State) -> Ctx {
     }
 }
 
-@export("oriel_init")
-pub fn oriel_init() -> u64 {
+@export("bloodforge_init")
+pub fn bloodforge_init() -> u64 {
     provide { Js } {
     let s = State {}
     s.calm = dom_calm()
@@ -70,8 +70,8 @@ pub fn oriel_init() -> u64 {
     }
 }
 
-@export("oriel_fonts_ready")
-pub fn oriel_fonts_ready(handle: u64) {
+@export("bloodforge_fonts_ready")
+pub fn bloodforge_fonts_ready(handle: u64) {
     provide { Js } {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
     defer { std.hot.box_put<State>(handle, move s) }
@@ -88,8 +88,8 @@ pub fn oriel_fonts_ready(handle: u64) {
     }
 }
 
-@export("oriel_tick")
-pub fn oriel_tick(handle: u64, now: f64) {
+@export("bloodforge_tick")
+pub fn bloodforge_tick(handle: u64, now: f64) {
     provide { Js } {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
     defer { std.hot.box_put<State>(handle, move s) }
@@ -110,8 +110,8 @@ pub fn oriel_tick(handle: u64, now: f64) {
     }
 }
 
-@export("oriel_event")
-pub fn oriel_event(handle: u64, cb: u32, el: u32, target: u32, a: f64, b: f64, c: f64) -> u32 {
+@export("bloodforge_event")
+pub fn bloodforge_event(handle: u64, cb: u32, el: u32, target: u32, a: f64, b: f64, c: f64) -> u32 {
     provide { Js } {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0u32 }
     defer { std.hot.box_put<State>(handle, move s) }
@@ -129,8 +129,8 @@ pub fn oriel_event(handle: u64, cb: u32, el: u32, target: u32, a: f64, b: f64, c
     }
 }
 
-@export("oriel_scroll")
-pub fn oriel_scroll(handle: u64) {
+@export("bloodforge_scroll")
+pub fn bloodforge_scroll(handle: u64) {
     provide { Js } {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
     defer { std.hot.box_put<State>(handle, move s) }
@@ -147,8 +147,8 @@ pub fn oriel_scroll(handle: u64) {
     }
 }
 
-@export("oriel_resize")
-pub fn oriel_resize(handle: u64) {
+@export("bloodforge_resize")
+pub fn bloodforge_resize(handle: u64) {
     provide { Js } {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
     defer { std.hot.box_put<State>(handle, move s) }

@@ -1,5 +1,5 @@
 /// Pure logic shared by the server and the browser client.
-namespace oriel.core
+namespace bloodforge.core
 
 pub fn clamp_f64(v: f64, lo: f64, hi: f64) -> f64 {
     if v < lo { lo } else if v > hi { hi } else { v }

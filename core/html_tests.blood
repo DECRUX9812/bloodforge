@@ -1,4 +1,4 @@
-namespace oriel.core
+namespace bloodforge.core
 
 test "widget rows render three marquee rows with duplicated tiles" {
     let html = widget_rows_html()

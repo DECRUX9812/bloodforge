@@ -1,14 +1,14 @@
-/// Site content for tryoriel.app, rewritten in Blood.
+/// Site content for bloodforge.app, rewritten in Blood.
 /// Every string here is the original page's copy, kept verbatim.
-namespace oriel.core
+namespace bloodforge.core
 
 pub const PRICE: str = "4.99"
 pub const CHECKOUT_URL: str = "https://buy.polar.sh/polar_cl_97rwKHTTwzYt0hHE2RscGsu6hiuTEWKhFQMha3P04s4"
-pub const PORTAL_URL: str = "https://polar.sh/tryoriel/portal"
+pub const PORTAL_URL: str = "https://polar.sh/bloodforge/portal"
 pub const SANDBOX_CHECKOUT: str = "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_YbPqtsi4jqxx8KBDl1xlenYxw5Pn2otDG4kFh3mN7ei/redirect"
-pub const SANDBOX_PORTAL: str = "https://sandbox.polar.sh/tryoriel/portal"
-pub const X_URL: str = "https://x.com/tryoriel"
-pub const SUPPORT_EMAIL: str = "support@tryoriel.app"
+pub const SANDBOX_PORTAL: str = "https://sandbox.polar.sh/bloodforge/portal"
+pub const X_URL: str = "https://x.com/bloodforge"
+pub const SUPPORT_EMAIL: str = "support@bloodforge.app"
 pub const HANG_HOLD: f64 = 1.4
 pub const STATES_END: f64 = 31.9
 pub const MOMENTS_END: f64 = 23.6
@@ -226,7 +226,7 @@ pub const CHAPTERS: [Chapter; 6] = [
         poster: "media/switch.jpg",
         w: 1920u32,
         h: 600u32,
-        aria: r###"Oriel's Alt+Tab on a desktop with Café Terrace at Night: five windows as cards, a frame moving from card to card, typing narrowing them to Spotify, and letting go brings it forward."###,
+        aria: r###"Bloodforge's Alt+Tab on a desktop with Café Terrace at Night: five windows as cards, a frame moving from card to card, typing narrowing them to Spotify, and letting go brings it forward."###,
     },
     Chapter {
         title: r###"The code, one click away."###,
@@ -283,7 +283,7 @@ pub const RACE: [RaceRow; 7] = [
         poster: "media/switch.jpg",
         w: 1920u32,
         h: 600u32,
-        aria: r###"Oriel’s Alt+Tab: five windows as cards, a frame moving from card to card, typing narrows them to Spotify, and letting go brings it forward."###,
+        aria: r###"Bloodforge’s Alt+Tab: five windows as cards, a frame moving from card to card, typing narrows them to Spotify, and letting go brings it forward."###,
     },
     RaceRow {
         title: r###"Set a 10-minute timer"###,
@@ -373,20 +373,20 @@ pub const RACE: [RaceRow; 7] = [
 
 pub struct Faq { pub q: str, pub a: str }
 pub const FAQS: [Faq; 14] = [
-    Faq { q: r###"What is Oriel?"###, a: r###"A Windows 11 app that puts a bar of live widgets across your screen in place of the taskbar, with a pill in the middle for the song that is playing, timers, messages and login codes. It also gives Windows a faster Start menu search and Alt+Tab, all in the colours of your wallpaper. It is $<span data-price>4.99</span>, once."### },
+    Faq { q: r###"What is Bloodforge?"###, a: r###"A Windows 11 app that puts a bar of live widgets across your screen in place of the taskbar, with a pill in the middle for the song that is playing, timers, messages and login codes. It also gives Windows a faster Start menu search and Alt+Tab, all in the colours of your wallpaper. It is $<span data-price>4.99</span>, once."### },
     Faq { q: r###"Is the pill like the iPhone's Dynamic Island?"###, a: r###"Much like it. It shows the song that is playing, a timer counting down, a message as it comes in, a login code from your notifications and your headphones' battery, and it opens when you point at it."### },
     Faq { q: r###"Can the bar go at the top of the screen?"###, a: r###"Yes, at the top or the bottom, your choice. Windows 11's own taskbar only goes at the bottom."### },
     Faq { q: r###"How much is it?"###, a: r###"$<span data-price>4.99</span>, once, plus sales tax or VAT where it applies. That is lifetime access on one active Windows PC, with one installer for Intel, AMD and ARM. There is no subscription."### },
-    Faq { q: r###"Where do I find my license key?"###, a: r###"On the page you see right after paying, and in your receipt email. The <a href="https://polar.sh/tryoriel/portal" data-store="portal">customer portal</a> has it too, with the installer: sign in there with your purchase email."### },
-    Faq { q: r###"How do I move Oriel to a new PC?"###, a: r###"On the old PC, open Oriel's settings, then About, and choose Release this PC. Then activate the new PC with the same key. If the old PC is gone, release it in the <a href="https://polar.sh/tryoriel/portal" data-store="portal">customer portal</a>."### },
-    Faq { q: r###"Does it need the internet?"###, a: r###"To activate, yes. After that, Oriel checks your license when it starts and every six hours, and keeps working for 14 days without a connection."### },
-    Faq { q: r###"What does Oriel send online?"###, a: r###"Only what you use: the forecast for your town from Open-Meteo, lyrics for the song that is playing from LRCLIB, the calendars you link and the widgets you turn on, and Polar, to check your license when it starts and every six hours. There is no account and no usage analytics. This website sets no cookies and runs no analytics."### },
+    Faq { q: r###"Where do I find my license key?"###, a: r###"On the page you see right after paying, and in your receipt email. The <a href="https://polar.sh/bloodforge/portal" data-store="portal">customer portal</a> has it too, with the installer: sign in there with your purchase email."### },
+    Faq { q: r###"How do I move Bloodforge to a new PC?"###, a: r###"On the old PC, open Bloodforge's settings, then About, and choose Release this PC. Then activate the new PC with the same key. If the old PC is gone, release it in the <a href="https://polar.sh/bloodforge/portal" data-store="portal">customer portal</a>."### },
+    Faq { q: r###"Does it need the internet?"###, a: r###"To activate, yes. After that, Bloodforge checks your license when it starts and every six hours, and keeps working for 14 days without a connection."### },
+    Faq { q: r###"What does Bloodforge send online?"###, a: r###"Only what you use: the forecast for your town from Open-Meteo, lyrics for the song that is playing from LRCLIB, the calendars you link and the widgets you turn on, and Polar, to check your license when it starts and every six hours. There is no account and no usage analytics. This website sets no cookies and runs no analytics."### },
     Faq { q: r###"Which PCs does it run on?"###, a: r###"Windows 11, on Intel, AMD and ARM processors. It has not been tried on Windows 10."### },
-    Faq { q: r###"Why does Windows warn me when I install it?"###, a: r###"Oriel's installer is signed with a verified certificate, but while Oriel is new and few people have installed it, Windows may still say it protected your PC. Choose More info, then Run anyway. Oriel installs for you only and does not need an administrator."### },
-    Faq { q: r###"What happens to my taskbar?"###, a: r###"Oriel hides it while it runs, if you let it. Quit Oriel, or switch that off in settings, and the taskbar comes back as it was."### },
+    Faq { q: r###"Why does Windows warn me when I install it?"###, a: r###"Bloodforge's installer is signed with a verified certificate, but while Bloodforge is new and few people have installed it, Windows may still say it protected your PC. Choose More info, then Run anyway. Bloodforge installs for you only and does not need an administrator."### },
+    Faq { q: r###"What happens to my taskbar?"###, a: r###"Bloodforge hides it while it runs, if you let it. Quit Bloodforge, or switch that off in settings, and the taskbar comes back as it was."### },
     Faq { q: r###"Does it read my notifications?"###, a: r###"On your PC only, to show them in the pill and to find login codes in them. Nothing about them leaves your computer."### },
-    Faq { q: r###"How do I uninstall it?"###, a: r###"Windows Settings, Apps, Installed apps, Oriel, Uninstall. The uninstaller closes it and puts the taskbar back."### },
-    Faq { q: r###"How do I get help?"###, a: r###"Email <a href="mailto:support@tryoriel.app">support@tryoriel.app</a>. If it is about a purchase, write from the email you bought with, so your order can be found."### },
+    Faq { q: r###"How do I uninstall it?"###, a: r###"Windows Settings, Apps, Installed apps, Bloodforge, Uninstall. The uninstaller closes it and puts the taskbar back."### },
+    Faq { q: r###"How do I get help?"###, a: r###"Email <a href="mailto:support@bloodforge.app">support@bloodforge.app</a>. If it is about a purchase, write from the email you bought with, so your order can be found."### },
 ]
 
 pub struct Press { pub class: str, pub word: str, pub cite: str }

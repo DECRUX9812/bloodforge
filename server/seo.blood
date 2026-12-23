@@ -1,30 +1,30 @@
 /// Structured data (schema.org) for the landing page.
-namespace oriel
+namespace bloodforge
 
 pub const JSON_LD: str = r###"{
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://tryoriel.app/#website",
-      "name": "Oriel",
-      "alternateName": ["TryOriel", "tryoriel.app"],
-      "url": "https://tryoriel.app/"
+      "@id": "https://bloodforge.app/#website",
+      "name": "Bloodforge",
+      "alternateName": ["Bloodforge", "bloodforge.app"],
+      "url": "https://bloodforge.app/"
     },
     {
       "@type": "Organization",
-      "@id": "https://tryoriel.app/#org",
-      "name": "Oriel",
-      "url": "https://tryoriel.app/",
-      "logo": "https://tryoriel.app/media/logo.png",
-      "email": "support@tryoriel.app",
-      "sameAs": ["https://x.com/tryoriel"]
+      "@id": "https://bloodforge.app/#org",
+      "name": "Bloodforge",
+      "url": "https://bloodforge.app/",
+      "logo": "https://bloodforge.app/media/logo.png",
+      "email": "support@bloodforge.app",
+      "sameAs": ["https://x.com/bloodforge"]
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://tryoriel.app/#app",
-      "name": "Oriel",
-      "url": "https://tryoriel.app/",
+      "@id": "https://bloodforge.app/#app",
+      "name": "Bloodforge",
+      "url": "https://bloodforge.app/",
       "operatingSystem": "Windows 11",
       "processorRequirements": "Intel, AMD or ARM",
       "softwareVersion": "0.2.11",
@@ -39,19 +39,19 @@ pub const JSON_LD: str = r###"{
         "Google and Outlook calendars",
         "Colours taken from the wallpaper"
       ],
-      "image": "https://tryoriel.app/media/share.jpg",
-      "screenshot": ["https://tryoriel.app/media/share.jpg", "https://tryoriel.app/media/demo.jpg"],
-      "video": { "@id": "https://tryoriel.app/#film" },
-      "publisher": { "@id": "https://tryoriel.app/#org" },
-      "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://tryoriel.app/#buy" }
+      "image": "https://bloodforge.app/media/share.jpg",
+      "screenshot": ["https://bloodforge.app/media/share.jpg", "https://bloodforge.app/media/demo.jpg"],
+      "video": { "@id": "https://bloodforge.app/#film" },
+      "publisher": { "@id": "https://bloodforge.app/#org" },
+      "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://bloodforge.app/#buy" }
     },
     {
       "@type": "VideoObject",
-      "@id": "https://tryoriel.app/#film",
-      "name": "Oriel on a Windows 11 desktop",
-      "description": "Oriel recorded as it runs on a desktop with a painted sunset over the wilderness: the pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message; search works out 18% of 240; and it goes back to the time.",
-      "thumbnailUrl": "https://tryoriel.app/media/demo.jpg",
-      "contentUrl": "https://tryoriel.app/media/demo.mp4",
+      "@id": "https://bloodforge.app/#film",
+      "name": "Bloodforge on a Windows 11 desktop",
+      "description": "Bloodforge recorded as it runs on a desktop with a painted sunset over the wilderness: the pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message; search works out 18% of 240; and it goes back to the time.",
+      "thumbnailUrl": "https://bloodforge.app/media/demo.jpg",
+      "contentUrl": "https://bloodforge.app/media/demo.mp4",
       "uploadDate": "2026-12-04",
       "duration": "PT23.6S"
     }

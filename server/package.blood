@@ -1,9 +1,9 @@
 Package {
-    name: "oriel"
+    name: "bloodforge"
     version: "0.1.0"
-    entry: "oriel.main"
+    entry: "bloodforge.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "oriel.core" }
+        Dep { name: "bloodforge.core" }
     ]
 }

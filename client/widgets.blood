@@ -1,6 +1,6 @@
 /// The widget wall: three rows of widgets going slowly by, and under them
 /// every widget there is, a kind at a time.
-namespace oriel.client
+namespace bloodforge.client
 
 const CB_WIDGET_TAB: u32 = 400u32
 
@@ -22,7 +22,7 @@ fn show(mut s: WidgetsState, kind: u8) needs { Js } {
         let sel = if dom_attr_str(btn, "data-kind") == want { "true" } else { "false" }
         dom_attr(btn, "aria-selected", sel)
     }
-    dom_html(s.grid, oriel.core.widget_grid_html(kind))
+    dom_html(s.grid, bloodforge.core.widget_grid_html(kind))
 }
 
 pub fn widgets_init(mut s: WidgetsState, _ctx: Ctx) needs { Js } {
@@ -30,8 +30,8 @@ pub fn widgets_init(mut s: WidgetsState, _ctx: Ctx) needs { Js } {
     s.cats = dom_query("#wcats")
     s.grid = dom_query("#wgrid")
     if s.rows == 0u32 || s.cats == 0u32 || s.grid == 0u32 { return }
-    dom_html(s.rows, oriel.core.widget_rows_html())
-    dom_html(s.cats, oriel.core.widget_cats_html())
+    dom_html(s.rows, bloodforge.core.widget_rows_html())
+    dom_html(s.cats, bloodforge.core.widget_cats_html())
     dom_on_delegate(s.cats, "click", "button", CB_WIDGET_TAB)
     show(mut s, 0u8)
     s.ready = true

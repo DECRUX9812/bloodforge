@@ -1,4 +1,4 @@
 Package {
-    name: "oriel.core"
+    name: "bloodforge.core"
     version: "0.1.0"
 }

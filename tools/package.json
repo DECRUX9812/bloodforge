@@ -1,12 +1,11 @@
 {
-  "name": "oriel-tools",
+  "name": "bloodforge-tools",
   "version": "1.0.0",
   "private": true,
-  "description": "Playwright-core verification harness and local reference server for the Oriel Blood rewrite",
+  "description": "Playwright-core verification harness for the Bloodforge Blood rewrite",
   "type": "module",
   "scripts": {
-    "verify": "node verify.mjs",
-    "reference-server": "node reference-server.mjs"
+    "verify": "node verify.mjs"
   },
   "license": "ISC",
   "dependencies": {

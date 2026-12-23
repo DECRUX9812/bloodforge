@@ -1,6 +1,6 @@
 /// The opening desktop: the film's painting caption and the sky canvas that
 /// carries the film's colours up under the header.
-namespace oriel.client
+namespace bloodforge.client
 
 pub const CB_HERO_SEEK: u32 = 600u32
 pub const CB_HERO_LOADED: u32 = 601u32
@@ -31,8 +31,8 @@ fn hero_measure(mut s: HeroState) needs { Js } {
 }
 
 fn hero_caption(s: HeroState, i: u64) needs { Js } {
-    if i >= oriel.core.PAINTINGS.len() { return }
-    let p = oriel.core.PAINTINGS[i]
+    if i >= bloodforge.core.PAINTINGS.len() { return }
+    let p = bloodforge.core.PAINTINGS[i]
     if s.ttl != 0u32 { dom_text(s.ttl, p.title) }
     if s.by != 0u32 { dom_text(s.by, p.artist) }
     let n = dom_list_len(s.counts)
@@ -98,7 +98,7 @@ pub fn hero_fonts(mut _s: HeroState, _ctx: Ctx) {}
 
 pub fn hero_tick(mut s: HeroState, ctx: Ctx) needs { Js } {
     if s.film == 0u32 { return }
-    let idx = oriel.core.painting_index(dom_video_time(s.film))
+    let idx = bloodforge.core.painting_index(dom_video_time(s.film))
     if idx != s.at {
         hero_show(mut s, idx, ctx, true)
     }

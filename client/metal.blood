@@ -1,6 +1,6 @@
 /// Liquid metal: the WebGL buttons, the pill's rim, and the mark in the buy
-/// section. Ported from reference/oriel.js.
-namespace oriel.client
+/// section. Ported from reference/bloodforge.js.
+namespace bloodforge.client
 
 const CB_METAL_ENTER: u32 = 700u32
 const CB_METAL_LEAVE: u32 = 701u32
@@ -226,8 +226,8 @@ fn btn_measure(mut b: MetalBtn, dpr: f64) needs { Js } {
     let k = dpr_k(dpr)
     let w = dom_offset_w(b.btn)
     let h = dom_offset_h(b.btn)
-    let cw = oriel.core.round_u64((w + 2.0 * b.pad) * k).to_u32()
-    let ch = oriel.core.round_u64((h + 2.0 * b.pad) * k).to_u32()
+    let cw = bloodforge.core.round_u64((w + 2.0 * b.pad) * k).to_u32()
+    let ch = bloodforge.core.round_u64((h + 2.0 * b.pad) * k).to_u32()
     b.k = k
     b.w = w
     b.h = h
@@ -238,19 +238,19 @@ fn btn_measure(mut b: MetalBtn, dpr: f64) needs { Js } {
 
 fn rim_measure(mut r: Rim, dpr: f64) needs { Js } {
     let k = dpr_k(dpr)
-    let w = oriel.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
-    let h = oriel.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
+    let w = bloodforge.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
+    let h = bloodforge.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
     r.k = k
     r.w = w
     r.h = h
-    r.lift = oriel.core.round_u64(48.0 * k).to_f64()
+    r.lift = bloodforge.core.round_u64(48.0 * k).to_f64()
     dom_gl_canvas_size(r.ctx, w, h)
 }
 
 fn mark_measure(mut m: Mark, dpr: f64) needs { Js } {
     let k = dpr_k(dpr)
-    let w = oriel.core.round_u64(dom_client_w(m.host) * k).to_u32()
-    let h = oriel.core.round_u64(dom_client_h(m.host) * k).to_u32()
+    let w = bloodforge.core.round_u64(dom_client_w(m.host) * k).to_u32()
+    let h = bloodforge.core.round_u64(dom_client_h(m.host) * k).to_u32()
     m.k = k
     m.w = w
     m.h = h
@@ -303,8 +303,8 @@ pub fn metal_init(mut s: MetalState, ctx: Ctx) needs { Js } {
         let k = dpr_k(ctx.dpr)
         let w = dom_offset_w(btn)
         let h = dom_offset_h(btn)
-        let cw = oriel.core.round_u64((w + 2.0 * pad) * k).to_u32()
-        let ch = oriel.core.round_u64((h + 2.0 * pad) * k).to_u32()
+        let cw = bloodforge.core.round_u64((w + 2.0 * pad) * k).to_u32()
+        let ch = bloodforge.core.round_u64((h + 2.0 * pad) * k).to_u32()
         dom_gl_canvas_size(gctx, cw, ch)
         dom_gl_css_size(gctx, w + 2.0 * pad, h + 2.0 * pad)
         dom_gl_viewport(gctx, cw, ch)
@@ -452,8 +452,8 @@ pub fn metal_tick(mut s: MetalState, ctx: Ctx) needs { Js } {
             if ow != mb.w || oh != mb.h || dpr_k(ctx.dpr) != mb.k {
                 btn_measure(mut mb, ctx.dpr)
             }
-            let cw = oriel.core.round_u64((mb.w + 2.0 * mb.pad) * mb.k).to_u32()
-            let ch = oriel.core.round_u64((mb.h + 2.0 * mb.pad) * mb.k).to_u32()
+            let cw = bloodforge.core.round_u64((mb.w + 2.0 * mb.pad) * mb.k).to_u32()
+            let ch = bloodforge.core.round_u64((mb.h + 2.0 * mb.pad) * mb.k).to_u32()
             dom_gl_use(mb.ctx, mb.prog)
             dom_gl_u2(mb.ctx, mb.u_res, cw.to_f64(), ch.to_f64())
             dom_gl_u2(mb.ctx, mb.u_half, (mb.w * mb.k) / 2.0, (mb.h * mb.k) / 2.0)
@@ -482,18 +482,18 @@ pub fn metal_tick(mut s: MetalState, ctx: Ctx) needs { Js } {
         r.seen = bottom > -120.0 && top < inner_h + 120.0
         if r.seen && !hidden {
             let k = dpr_k(ctx.dpr)
-            let cw = oriel.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
-            let ch = oriel.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
+            let cw = bloodforge.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
+            let ch = bloodforge.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
             if cw != r.w || ch != r.h || k != r.k {
                 r.k = k
                 r.w = cw
                 r.h = ch
-                r.lift = oriel.core.round_u64(48.0 * k).to_f64()
+                r.lift = bloodforge.core.round_u64(48.0 * k).to_f64()
                 dom_gl_canvas_size(r.ctx, cw, ch)
             }
             if r.w > 0u32 && r.h > 0u32 {
-                let frame = oriel.core.pill_frame(dom_video_time(r.film), oriel.core.pill_frame_count())
-                let box = oriel.core.pill_box(frame)
+                let frame = bloodforge.core.pill_frame(dom_video_time(r.film), bloodforge.core.pill_frame_count())
+                let box = bloodforge.core.pill_box(frame)
                 let wf = r.w.to_f64()
                 let hf = r.h.to_f64()
                 let sx = wf / 1300.0
@@ -508,10 +508,10 @@ pub fn metal_tick(mut s: MetalState, ctx: Ctx) needs { Js } {
                 let m = 44.0 * r.k
                 let xf = cx - hx - m
                 let yf = cy - hy - m
-                let x = if xf < 0.0 { 0i32 } else { oriel.core.floor_u64(xf).to_i32() }
-                let y = if yf < 0.0 { 0i32 } else { oriel.core.floor_u64(yf).to_i32() }
-                let sw = oriel.core.ceil_u64(2.0 * (hx + m)).to_i32()
-                let sh = oriel.core.ceil_u64(2.0 * (hy + m)).to_i32()
+                let x = if xf < 0.0 { 0i32 } else { bloodforge.core.floor_u64(xf).to_i32() }
+                let y = if yf < 0.0 { 0i32 } else { bloodforge.core.floor_u64(yf).to_i32() }
+                let sw = bloodforge.core.ceil_u64(2.0 * (hx + m)).to_i32()
+                let sh = bloodforge.core.ceil_u64(2.0 * (hy + m)).to_i32()
                 dom_gl_scissor(r.ctx, x, y, sw, sh)
                 dom_gl_u2(r.ctx, r.u_c, cx, cy)
                 dom_gl_u2(r.ctx, r.u_half, hx, hy)
@@ -536,8 +536,8 @@ pub fn metal_tick(mut s: MetalState, ctx: Ctx) needs { Js } {
         }
         if m.on && !hidden {
             let k = dpr_k(ctx.dpr)
-            let cw = oriel.core.round_u64(dom_client_w(m.host) * k).to_u32()
-            let ch = oriel.core.round_u64(dom_client_h(m.host) * k).to_u32()
+            let cw = bloodforge.core.round_u64(dom_client_w(m.host) * k).to_u32()
+            let ch = bloodforge.core.round_u64(dom_client_h(m.host) * k).to_u32()
             if cw != m.w || ch != m.h || k != m.k {
                 m.k = k
                 m.w = cw

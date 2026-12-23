@@ -1,5 +1,5 @@
-/// Route tests for the Oriel server.
-namespace oriel
+/// Route tests for the Bloodforge server.
+namespace bloodforge
 
 fn body_text(res: http.Response) -> str {
     std.bytes.to_str(res.body.as_bytes()) ?? ""
@@ -12,7 +12,7 @@ test "GET / renders the landing page" {
         assert res.content_type == "text/html; charset=utf-8"
         let body = body_text(res)
         assert body.contains("Windows")
-        assert body.contains("Oriel")
+        assert body.contains("Bloodforge")
     }
 }
 
@@ -67,9 +67,9 @@ test "GET /media/hero.jpg serves a JPEG" {
     }
 }
 
-test "GET /oriel.wasm serves the wasm client" {
+test "GET /bloodforge.wasm serves the wasm client" {
     provide { std.sys.Host, Site(".") } {
-        let res: http.Response = http.call(.Get, "/oriel.wasm")
+        let res: http.Response = http.call(.Get, "/bloodforge.wasm")
         assert res.status == 200u16
         assert res.content_type == "application/wasm"
         assert res.header("Cache-Control") == .Some("no-cache")
@@ -79,13 +79,13 @@ test "GET /oriel.wasm serves the wasm client" {
     }
 }
 
-test "GET /oriel.js serves the host runtime" {
+test "GET /bloodforge.js serves the host runtime" {
     provide { std.sys.Host, Site(".") } {
-        let res: http.Response = http.call(.Get, "/oriel.js")
+        let res: http.Response = http.call(.Get, "/bloodforge.js")
         assert res.status == 200u16
         assert res.content_type == "text/javascript; charset=utf-8"
         assert res.header("Cache-Control") == .Some("no-cache")
-        assert body_text(res).contains("oriel.wasm")
+        assert body_text(res).contains("bloodforge.wasm")
     }
 }
 

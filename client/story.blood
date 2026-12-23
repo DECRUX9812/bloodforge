@@ -1,6 +1,6 @@
 /// The story: a screen of lamps that stays while the page goes by, a part of
 /// the film's opening on it each time.
-namespace oriel.client
+namespace bloodforge.client
 
 pub const CB_STORY_WHEEL: u32 = 200u32
 pub const CB_STORY_KEY: u32 = 201u32
@@ -120,8 +120,8 @@ fn cell_for(s: StoryState) -> f64 needs { Js } {
     let w = dom_client_w(s.stage)
     let h = dom_client_h(s.stage)
     let m = if w < h * 1.78 { w } else { h * 1.78 }
-    let r = oriel.core.round_u64(m / 100.0).to_f64()
-    oriel.core.clamp_f64(r, 8.0, 18.0)
+    let r = bloodforge.core.round_u64(m / 100.0).to_f64()
+    bloodforge.core.clamp_f64(r, 8.0, 18.0)
 }
 
 fn wake(s: StoryState, k: u64) needs { Js } {
@@ -195,7 +195,7 @@ fn activate(mut s: StoryState, i: i64) needs { Js } {
     let sc = dom_list_get(s.scenes, i.to_u32())
     let shade_s = dom_attr_str(sc, "data-shade")
     let shade = std.num.parse_f64(shade_s) ?? 0.0
-    dom_style(s.host, "--gain", oriel.core.fmt2(1.12 - shade))
+    dom_style(s.host, "--gain", bloodforge.core.fmt2(1.12 - shade))
     if old < 0i64 { s.switched = 0.0 }
     s.dirty = true
 }
@@ -217,8 +217,8 @@ fn on_scroll(mut s: StoryState) needs { Js } {
         s.came_from = if d < 0i64 { -1i64 } else { 1i64 }
     }
     s.pinned = is_pinned
-    let frac = oriel.core.clamp_f64((y - g.top) / g.total, 0.0, 0.9999)
-    let want0 = oriel.core.floor_u64(frac * s.n.to_f64()).to_i64()
+    let frac = bloodforge.core.clamp_f64((y - g.top) / g.total, 0.0, 0.9999)
+    let want0 = bloodforge.core.floor_u64(frac * s.n.to_f64()).to_i64()
     let want = if want0 < n - 1i64 { want0 } else { n - 1i64 }
     if s.pinned && s.cur >= 0i64 && d != 0i64 && now - s.wheel_at < 400.0 && now > s.fast_until {
         let back: Option<f64> = .None
@@ -454,7 +454,7 @@ pub fn story_tick(mut s: StoryState, ctx: Ctx) needs { Js } {
     if scanning && s.prev_cols == s.lamps.cols && s.prev_rows == s.lamps.rows {
         let cols = s.lamps.cols
         let rows = s.lamps.rows
-        let k = oriel.core.floor_u64(rows.to_f64() * ((ctx.now - s.switched) / 340.0))
+        let k = bloodforge.core.floor_u64(rows.to_f64() * ((ctx.now - s.switched) / 340.0))
         if k < rows.to_u64() {
             let kf = k.to_f64()
             let rem = (rows.to_u64() - k).to_f64()
