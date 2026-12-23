@@ -1,0 +1,80 @@
+/// HTML fragments for the widget wall, built from the shared widget list.
+namespace oriel.core
+
+pub fn widget_tile_html(id: str, copy: bool) -> str {
+    let idx = match widget_index(id) {
+        .Some(i) => i,
+        .None => return "",
+    }
+    let w = WIDGETS[idx]
+    let aria = if copy { " aria-hidden=\"true\"" } else { "" }
+    let alt = if copy { "" } else { "The ${w.name} widget, open under its pill." }
+    "<figure class=\"wt\"${aria}><div class=\"pic\"><img src=\"media/w/${w.id}.jpg\" width=\"${w.w}\" height=\"${w.h}\" loading=\"lazy\" decoding=\"async\" alt=\"${alt}\"></div><figcaption>${w.name}</figcaption></figure>"
+}
+
+pub fn widget_rows_html() -> str {
+    let out = ""
+    let durations: [u64; 3] = [110u64, 126u64, 118u64]
+    for n in 0..3u64 {
+        let back = if n == 1u64 { " back" } else { "" }
+        out.push("<div class=\"wrow${back}\"><div class=\"wtrack\" style=\"--for:${durations[n]}s\">")
+        for i in 0..7u64 {
+            out.push(widget_tile_html(WIDGET_ROWS[n][i], false))
+        }
+        for i in 0..7u64 {
+            out.push(widget_tile_html(WIDGET_ROWS[n][i], true))
+        }
+        out.push("</div></div>")
+    }
+    out
+}
+
+pub fn widget_cats_html() -> str {
+    let out = ""
+    for kind in 0..KINDS.len() {
+        out.push("<button role=\"tab\" data-kind=\"${kind}\" aria-selected=\"false\">${KINDS[kind]}<i>${widget_count(kind.to_u8())}</i></button>")
+    }
+    out
+}
+
+pub fn widget_grid_html(kind: u8) -> str {
+    let out = ""
+    for i in 0..WIDGETS.len() {
+        let w = WIDGETS[i]
+        if w.kind == kind {
+            out.push("<figure class=\"wg\"><div class=\"pic\"><img src=\"media/w/${w.id}.jpg\" width=\"${w.w}\" height=\"${w.h}\" loading=\"lazy\" decoding=\"async\" alt=\"The ${w.name} widget, open under its pill.\"></div><figcaption>${w.name}</figcaption></figure>")
+        }
+    }
+    out
+}
+
+fn json_escape(s: str) -> str {
+    let out = ""
+    for ch in s.chars() {
+        if ch == 34u32 {
+            out.push("\\\"")
+        } else if ch == 92u32 {
+            out.push("\\\\")
+        } else {
+            out.push_char(std.text.Char(ch))
+        }
+    }
+    out
+}
+
+/// The `/api/widgets` JSON document.
+pub fn widgets_json() -> str {
+    let out = "{\"kinds\":["
+    for k in 0..KINDS.len() {
+        if k > 0u64 { out.push(",") }
+        out.push("\"${json_escape(KINDS[k])}\"")
+    }
+    out.push("],\"widgets\":[")
+    for i in 0..WIDGETS.len() {
+        if i > 0u64 { out.push(",") }
+        let w = WIDGETS[i]
+        out.push("{\"id\":\"${json_escape(w.id)}\",\"name\":\"${json_escape(w.name)}\",\"kind\":${w.kind},\"w\":${w.w},\"h\":${w.h}}")
+    }
+    out.push("]}")
+    out
+}

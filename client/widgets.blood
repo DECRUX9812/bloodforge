@@ -1,0 +1,52 @@
+/// The widget wall: three rows of widgets going slowly by, and under them
+/// every widget there is, a kind at a time.
+namespace oriel.client
+
+const CB_WIDGET_TAB: u32 = 400u32
+
+pub struct WidgetsState {
+    pub rows: u32 = 0u32,
+    pub cats: u32 = 0u32,
+    pub grid: u32 = 0u32,
+    pub kind: u8 = 0u8,
+    pub ready: bool = false,
+}
+
+fn show(mut s: WidgetsState, kind: u8) needs { Js } {
+    s.kind = kind
+    let list = dom_query_all_in(s.cats, "button")
+    let n = dom_list_len(list)
+    let want = "${kind}"
+    for i in 0..n {
+        let btn = dom_list_get(list, i)
+        let sel = if dom_attr_str(btn, "data-kind") == want { "true" } else { "false" }
+        dom_attr(btn, "aria-selected", sel)
+    }
+    dom_html(s.grid, oriel.core.widget_grid_html(kind))
+}
+
+pub fn widgets_init(mut s: WidgetsState, _ctx: Ctx) needs { Js } {
+    s.rows = dom_query("#wall-rows")
+    s.cats = dom_query("#wcats")
+    s.grid = dom_query("#wgrid")
+    if s.rows == 0u32 || s.cats == 0u32 || s.grid == 0u32 { return }
+    dom_html(s.rows, oriel.core.widget_rows_html())
+    dom_html(s.cats, oriel.core.widget_cats_html())
+    dom_on_delegate(s.cats, "click", "button", CB_WIDGET_TAB)
+    show(mut s, 0u8)
+    s.ready = true
+}
+
+pub fn widgets_fonts(mut _s: WidgetsState, _ctx: Ctx) {}
+pub fn widgets_tick(mut _s: WidgetsState, _ctx: Ctx) {}
+
+pub fn widgets_event(mut s: WidgetsState, _ctx: Ctx, cb: u32, _el: u32, target: u32, _a: f64, _b: f64, _c: f64) -> u32 needs { Js } {
+    if cb == CB_WIDGET_TAB && target != 0u32 {
+        let k = std.num.parse_u64(dom_attr_str(target, "data-kind")) ?? 0u64
+        show(mut s, k.to_u8())
+    }
+    0u32
+}
+
+pub fn widgets_scroll(mut _s: WidgetsState, _ctx: Ctx) {}
+pub fn widgets_resize(mut _s: WidgetsState, _ctx: Ctx) {}

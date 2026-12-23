@@ -1,0 +1,398 @@
+/// The landing page, rendered by the Blood server from the shared content.
+namespace oriel
+
+fn typed_html(text: str) -> str {
+    let out = "<span class=\"typed\">"
+    let k: u64 = 0u64
+    for ch in text.chars() {
+        out.push("<span class=\"c\" style=\"--i:${k}\">")
+        out.push_char(std.text.Char(ch))
+        out.push("</span>")
+        k += 1u64
+    }
+    out.push("</span>")
+    out
+}
+
+fn dots_html(n: u8) -> str {
+    if n == 0u8 {
+        return "<span class=\"dots none\" aria-hidden=\"true\">already on screen</span>"
+    }
+    let out = "<span class=\"dots\" aria-hidden=\"true\">"
+    let i: u64 = 0u64
+    while i < n.to_u64() {
+        out.push("<i></i>")
+        i += 1u64
+    }
+    out.push("</span>")
+    out
+}
+
+fn story_scene_html(i: u64) -> str {
+    let s = oriel.core.STORY[i]
+    let out = "<div class=\"scene\""
+    if s.src != "" {
+        out.push(" data-src=\"${s.src}\"")
+    }
+    if s.place != "" {
+        out.push(" data-place=\"${s.place}\"")
+    }
+    if s.ground != "" {
+        out.push(" data-ground=\"${s.ground}\"")
+    }
+    out.push(" data-shade=\"${s.shade}\">")
+    if i == 0u64 {
+        out.push("<p class=\"ws\"><span class=\"w\" style=\"--i:0\">Your</span> <span class=\"w\" style=\"--i:1\">wallpaper</span> <span class=\"w\" style=\"--i:2\">is</span> <span class=\"dotword w\" style=\"--i:3\" data-word=\"art.\">art.</span></p>")
+    } else if i == 1u64 {
+        out.push("<p class=\"ws glitch\"><span class=\"w\" style=\"--i:0\">Windows</span> <span class=\"w\" style=\"--i:1\">11</span>")
+        out.push(typed_html(" isn’t."))
+        out.push("</p>")
+    } else if i == 6u64 {
+        out.push("<p class=\"ws\"><span class=\"dotword w\" style=\"--i:0\" data-word=\"but\">But</span> <span class=\"w\" style=\"--i:1\">it</span> <span class=\"w\" style=\"--i:2\">could</span> <span class=\"w\" style=\"--i:3\">be.</span></p>")
+    } else {
+        let p = oriel.core.PRESS[i - 2u64]
+        out.push("<blockquote class=\"press ${p.class}\"><p>${p.word}</p><cite>${p.cite}</cite></blockquote>")
+    }
+    out.push("</div>")
+    out
+}
+
+fn chapter_html(i: u64) -> str {
+    let c = oriel.core.CHAPTERS[i]
+    let cls = "ch"
+    if c.flip { cls.push(" flip") }
+    if c.wide { cls.push(" wide") }
+    let out = "<article class=\"${cls}\"><div class=\"ch-text\">"
+    if c.wide {
+        out.push("<div><h3>${c.title}</h3></div>")
+    } else {
+        out.push("<h3>${c.title}</h3>")
+    }
+    out.push("<p>${c.body}</p></div><figure class=\"ch-film\" data-card=\"${c.card}\" data-word=\"${c.word}\"><video src=\"${c.video}\" poster=\"${c.poster}\" width=\"${c.w}\" height=\"${c.h}\" muted loop playsinline preload=\"metadata\" aria-label=\"${c.aria}\"></video></figure></article>")
+    out
+}
+
+fn race_row_html(i: u64) -> str {
+    let r = oriel.core.RACE[i]
+    let out = "<li"
+    if i == 0u64 {
+        out.push(" class=\"open\"")
+    }
+    if r.film != "" {
+        out.push(" data-film=\"${r.film}\"")
+    }
+    out.push("><div class=\"race-name\"><h3>${r.title}</h3><span class=\"was\">${r.instead}</span>")
+    if r.film != "" {
+        out.push("<button class=\"race-watch\" type=\"button\" aria-expanded=\"false\"><svg aria-hidden=\"true\"><use href=\"#play\"/></svg>Watch it in Oriel</button>")
+    }
+    out.push("</div><div class=\"lane win\"><span class=\"who\">Windows 11</span><span class=\"path\">${r.win_path}</span>${dots_html(r.win_steps)}<b class=\"n\">${r.win_steps}</b></div>")
+    out.push("<div class=\"lane ori\"><span class=\"who\">Oriel</span><span class=\"path\">${r.ori_path}</span>")
+    if r.ori_none {
+        out.push("<span class=\"dots none\" aria-hidden=\"true\">already on screen</span>")
+    } else {
+        out.push(dots_html(r.ori_steps))
+    }
+    out.push("<b class=\"n\">${r.ori_steps}</b></div>")
+    if r.film != "" {
+        out.push("<div class=\"race-film\"><div><video poster=\"${r.poster}\" width=\"${r.w}\" height=\"${r.h}\" muted loop playsinline preload=\"none\" aria-label=\"${r.aria}\"></video></div></div>")
+    }
+    out.push("</li>")
+    out
+}
+
+fn faq_html(i: u64) -> str {
+    let f = oriel.core.FAQS[i]
+    "<details itemscope itemprop=\"mainEntity\" itemtype=\"https://schema.org/Question\"><summary itemprop=\"name\">${f.q}<i></i></summary><p itemprop=\"acceptedAnswer\" itemscope itemtype=\"https://schema.org/Answer\"><span itemprop=\"text\">${f.a}</span></p></details>"
+}
+
+fn rebuilt_html(i: u64) -> str {
+    let r = oriel.core.REBUILT[i]
+    let out = "<article><figure class=\"frame\" style=\"margin:0\">"
+    if r.kind == "video" {
+        out.push("<video src=\"${r.media}\" poster=\"${r.poster}\" width=\"${r.w}\" height=\"${r.h}\" muted loop playsinline autoplay preload=\"metadata\" aria-label=\"${r.aria}\"></video>")
+    } else {
+        out.push("<img src=\"${r.media}\" width=\"${r.w}\" height=\"${r.h}\" loading=\"lazy\" alt=\"${r.aria}\">")
+    }
+    out.push("</figure><span class=\"was\">${r.was}</span><h3>${r.title}</h3><p>${r.body}</p></article>")
+    out
+}
+
+pub fn render_index() -> str {
+    let out = r###"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oriel: a new taskbar, Start menu and Alt+Tab for Windows 11</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" data-store-price content="Oriel gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
+<link rel="canonical" href="https://tryoriel.app/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+<meta name="robots" content="max-image-preview:large">
+<meta name="google-site-verification" content="alH5LskHHlAmMgEBzFMBKD_cU_aa1sCX_ganLw5GvWM">
+<meta name="msvalidate.01" content="93F3AAD4EBAF9D0C6665415EF213D8A3">
+<link rel="preload" as="image" href="media/hero.jpg" fetchpriority="high">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oriel">
+<meta property="og:url" content="https://tryoriel.app/">
+<meta property="og:title" content="Oriel for Windows 11">
+<meta property="og:description" data-store-price content="Oriel gives Windows 11 a new Start search, Alt+Tab switcher, and Quick Settings, plus a customizable taskbar and live widgets. $4.99 once for lifetime access on one Windows PC.">
+<meta property="og:image" content="https://tryoriel.app/media/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Oriel's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Oriel's bar across the top">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@tryoriel">
+<meta name="twitter:image" content="https://tryoriel.app/media/share.jpg">
+<meta name="twitter:image:alt" content="Oriel's pill opened over The Starry Night on a Windows 11 desktop, with the song playing, a timer, the stash, to-dos and today's calendar, and Oriel's bar across the top">
+<script type="application/ld+json">
+"###
+    out.push(JSON_LD)
+    out.push(r###"
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..600;1,14..32,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,500;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=oriel&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:ital,wght@1,500&text=Broken.&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,500&text=Annoying.&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,125,500&text=Garbage.&display=swap">
+<style>"###)
+    out.push(CSS)
+    out.push(r###"</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mk-g" gradientUnits="userSpaceOnUse" x1="20" y1="54" x2="184" y2="158"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#bfc6cf"/><stop offset=".56" stop-color="#f7f9fb"/><stop offset=".8" stop-color="#9aa2ad"/><stop offset="1" stop-color="#e6eaef"/></linearGradient>
+    <symbol id="mark" viewBox="16 51.5 172 110"><path transform="rotate(-6 100 106)" fill="url(#mk-g)" fill-rule="evenodd" d="M16 124 C16 70 56 54 100 54 C144 54 184 70 184 124 L184 128 A26 26 0 0 1 158 154 L42 154 A26 26 0 0 1 16 128 Z M93 105 a12 17 0 1 0 24 0 a12 17 0 1 0 -24 0 Z M124.5 104 a12.5 18 0 1 0 25 0 a12.5 18 0 1 0 -25 0 Z"/></symbol>
+    <symbol id="win" viewBox="0 0 15 15"><path d="M0 0h7v7H0zM8 0h7v7H8zM0 8h7v7H0zM8 8h7v7H8z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4a1 1 0 0 0 0-1.8l-10-6.4C8.9 4.3 8 4.8 8 5.6Z"/></symbol>
+    <clipPath id="mark-clip" clipPathUnits="objectBoundingBox"><path transform="translate(-0.0930232558 -0.4681818182) scale(0.0058139535 0.0090909091) rotate(-6 100 106)" clip-rule="evenodd" d="M16 124 C16 70 56 54 100 54 C144 54 184 70 184 124 L184 128 A26 26 0 0 1 158 154 L42 154 A26 26 0 0 1 16 128 Z M93 105 a12 17 0 1 0 24 0 a12 17 0 1 0 -24 0 Z M124.5 104 a12.5 18 0 1 0 25 0 a12.5 18 0 1 0 -25 0 Z"/></clipPath>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="nav-in edge">
+    <a class="brand" href="#top" aria-label="Oriel, back to the top"><svg class="mark"><use href="#mark"/></svg>oriel</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#meet">Meet Oriel</a>
+      <a href="#widgets">Widgets</a>
+      <a href="#why">Why Oriel</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost sm x-link" href="https://x.com/tryoriel" rel="me" aria-label="Oriel on X, @tryoriel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg><span>@tryoriel</span></a>
+      <a class="btn btn-chrome sm" href="#buy" data-glide><span class="win4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Download for Windows</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-label="Oriel">
+    <div class="desk">
+      <div class="desk-pic" id="desk">
+        <canvas class="desk-sky" aria-hidden="true"></canvas>
+        <video poster="media/hero.jpg" width="1920" height="1080" muted loop playsinline autoplay preload="auto"
+          aria-label="Oriel's bar along the top of a Windows 11 desktop, a song playing in the pill. The painting behind it changes every second and a half, and the bar takes its colours from each one: The Starry Night, The Great Wave off Kanagawa, Café Terrace at Night, Fine Wind, Clear Morning, Water Lilies, The Kiss, Starry Night Over the Rhône, Almond Blossom, Wanderer above the Sea of Fog and Sunflowers.">
+          <source src="media/hero-960.mp4" type="video/mp4" media="(max-width: 760px)">
+          <source src="media/hero.mp4" type="video/mp4">
+        </video>
+        <div class="desk-shade" aria-hidden="true"></div>
+        <figure class="hanging" id="hanging" aria-hidden="true">
+          <span class="count"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <figcaption><span class="ttl">"###)
+    out.push(oriel.core.PAINTINGS[0].title)
+    out.push(r###"</span><span class="by">"###)
+    out.push(oriel.core.PAINTINGS[0].artist)
+    out.push(r###"</span></figcaption>
+        </figure>
+      </div>
+      <div class="desk-copy edge">
+        <h1>Windows&nbsp;11, "###)
+    out.push(RENOVATED_HTML)
+    out.push(r###"</h1>
+        <p class="hero-sub">Oriel gives it a new Start, Alt+Tab and taskbar, all in the colours of your wallpaper.</p>
+        <div class="cta">
+          <a class="btn btn-chrome" href="#buy" data-glide><span class="win4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Download for Windows</span></a>
+          <a class="btn-metal" href="#meet" data-metal data-radius="10"><span class="plate"></span><span class="lbl"><svg aria-hidden="true"><use href="#play"/></svg>Watch it work</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story" id="story" aria-label="Why Oriel">
+    <div class="stage">
+      <div class="lamps" aria-hidden="true"></div>
+"###)
+    for i in 0..oriel.core.STORY.len() {
+        out.push("      ")
+        out.push(story_scene_html(i))
+        out.push("\n")
+    }
+    out.push(r###"      <div class="story-bar" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="meet">
+    <div class="wrap meet-head">
+      <h2 class="hello">Meet Oriel.</h2>
+      <p class="sub">The whole bar as it runs: your apps and the time either side, the pill in the middle. A song with its cover, your day when you rest on it, a login code, a message, a sum in search.</p>
+    </div>
+    <div class="wrap-wide">
+      <div class="film" id="film-box">
+        <canvas class="ambient" width="32" height="18" aria-hidden="true"></canvas>
+        <video src="media/demo.mp4" poster="media/demo.jpg" width="1920" height="1080" muted loop playsinline autoplay preload="metadata"
+          aria-label="Oriel on a desktop with a painted sunset over the wilderness, recorded as it runs. The pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message from Sam; search works out 18% of 240; and it goes back to the time."></video>
+      </div>
+      <ol class="moments" id="moments" aria-label="What happens in the film"></ol>
+    </div>
+  </section>
+
+  <section class="pill-sec" aria-label="The pill">
+    <div class="wrap pill-grid">
+      <div class="pill-copy">
+        <h2>Everything,<br>in the pill.</h2>
+        <p class="sub">Most of the day it shows the time. Then whatever is happening, the moment it happens.</p>
+        <ol class="now" id="now" aria-label="What the pill is showing"></ol>
+        <p class="now-say" id="now-say" aria-live="polite"></p>
+      </div>
+      <div class="pill-film" id="pill-film">
+        <video src="media/states.mp4" poster="media/states.jpg" width="1300" height="536" muted loop playsinline autoplay preload="metadata"
+          aria-label="Oriel's pill, recorded on its own on black: the time, a song with its cover, a message, a login code, a meeting coming up, files held over it, headphones connecting, and a timer."></video>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="What Oriel does" style="padding-top:clamp(64px, 8vw, 120px)">
+    <div class="wrap chapters">
+"###)
+    for i in 0..oriel.core.CHAPTERS.len() {
+        out.push("      ")
+        out.push(chapter_html(i))
+        out.push("\n")
+    }
+    out.push(r###"    </div>
+  </section>
+
+  <section id="widgets" class="band">
+    <div class="wrap center">
+      <h2 class="big115"><span class="dotword" data-word="115">115</span><span>widgets.</span></h2>
+      <p class="sub">Small pills at either end of the bar. Open one and it unfolds: what you sold today, how much of your plan is left, your day by the hour, the sky where you are.</p>
+    </div>
+    <div class="wall-rows" id="wall-rows"></div>
+    <div class="wrap-wide wbrowse">
+      <div class="wcats" id="wcats" role="tablist" aria-label="Kinds of widget"></div>
+      <div class="wgrid" id="wgrid" role="tabpanel"></div>
+      <p class="wfine">Each picture is the widget itself, drawn by Oriel with sample figures. One that shows an account of yours needs that account connected, with a key that can only read. A few open a service's own dashboard, where the service gives its figures to no app.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The rest of Windows,<br>rebuilt.</h2>
+      <div class="rebuilt">
+"###)
+    for i in 0..oriel.core.REBUILT.len() {
+        out.push("        ")
+        out.push(rebuilt_html(i))
+        out.push("\n")
+    }
+    out.push(r###"      </div>
+    </div>
+  </section>
+
+  <section id="why" class="band">
+    <div class="wrap">
+      <div class="why-head">
+        <div>
+          <h2>Faster than Windows<br>at what you do all day.</h2>
+          <p class="sub">The same jobs on the same PC, counted in steps: every click, key press and typed search. Open one to watch Oriel do it.</p>
+        </div>
+        <div class="tally" aria-label="22 steps in Windows 11, 8 in Oriel">
+          <div class="t-win"><b>22</b><span>steps in Windows 11</span></div>
+          <svg class="t-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          <div class="t-ori"><b>8</b><span>in Oriel</span></div>
+        </div>
+      </div>
+      <ol class="race" id="race">
+"###)
+    for i in 0..oriel.core.RACE.len() {
+        out.push("        ")
+        out.push(race_row_html(i))
+        out.push("\n")
+    }
+    out.push(r###"      </ol>
+      <p class="fine race-note">Counted on Windows 11 with its own apps and settings, switching to the window four back. A typed search counts as one step.</p>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap">
+    <h2 class="center">Questions</h2>
+    <div class="qa" itemscope itemtype="https://schema.org/FAQPage">
+"###)
+    for i in 0..oriel.core.FAQS.len() {
+        out.push("      ")
+        out.push(faq_html(i))
+        out.push("\n")
+    }
+    out.push(r###"    </div>
+  </section>
+
+"###)
+    out.push("  <section id=\"buy\" class=\"end\" data-sandbox-checkout=\"${oriel.core.SANDBOX_CHECKOUT}\" data-sandbox-portal=\"${oriel.core.SANDBOX_PORTAL}\">\n")
+    out.push(r###"    <span id="download" class="was" aria-hidden="true"></span>
+    <span id="try" class="was" aria-hidden="true"></span>
+    <div class="end-light" aria-hidden="true"></div>
+    <div class="wrap end-in">
+      <div class="metal-wrap">
+        <div class="metal-mark" id="metal-mark" aria-hidden="true"><svg><use href="#mark"/></svg></div>
+      </div>
+      <h2>Renovate yours.</h2>
+      <p class="sub">One-time payment. Lifetime access on one active Windows PC.</p>
+"###)
+    out.push("      <a class=\"buy\" href=\"${oriel.core.CHECKOUT_URL}\" data-store=\"checkout\" data-metal data-rim=\"2.4\" data-pad=\"40\" data-veil=\"0.1\"><span class=\"plate\"></span><span class=\"lbl\"><svg aria-hidden=\"true\"><use href=\"#win\"/></svg>Buy Oriel<span class=\"buy-price\">$<span data-price>${oriel.core.PRICE}</span></span></span></a>\n")
+    out.push("      <p class=\"fine already\">Already bought Oriel? Get the installer and your key from the <a href=\"${oriel.core.PORTAL_URL}\" data-store=\"portal\">customer portal</a>, or email <a href=\"mailto:${oriel.core.SUPPORT_EMAIL}\">${oriel.core.SUPPORT_EMAIL}</a>.</p>\n")
+    out.push(r###"      <p class="fine" id="test-mode" hidden>Test mode: these links go to Polar’s sandbox. No real charge.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <span class="brand" aria-label="Oriel"><svg class="mark"><use href="#mark"/></svg>oriel</span>
+      <p>tryoriel.app is the official home of Oriel for Windows 11.</p>
+    </div>
+    <nav class="foot-col" aria-label="The page">
+      <h4>Look around</h4>
+      <a href="#meet">Meet Oriel</a>
+      <a href="#widgets">Widgets</a>
+      <a href="#why">Why Oriel</a>
+    </nav>
+    <nav class="foot-col" aria-label="Help">
+      <h4>Help</h4>
+      <a href="#faq">Questions</a>
+      <a href="#buy">Buy Oriel</a>
+"###)
+    out.push("      <a href=\"${oriel.core.PORTAL_URL}\" data-store=\"portal\">Customer portal</a>\n")
+    out.push("      <a href=\"/privacy/\">Privacy</a>\n")
+    out.push("      <a href=\"mailto:${oriel.core.SUPPORT_EMAIL}\">${oriel.core.SUPPORT_EMAIL}</a>\n")
+    out.push(r###"    </nav>
+    <nav class="foot-col" aria-label="Follow">
+      <h4>Follow</h4>
+"###)
+    out.push("      <a class=\"social\" href=\"${oriel.core.X_URL}\" rel=\"me\" aria-label=\"Oriel on X, @tryoriel\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z\"/></svg>@tryoriel</a>\n")
+    out.push(r###"    </nav>
+  </div>
+</footer>
+
+<script src="/oriel.js"></script>
+</body>
+</html>
+"###)
+    out
+}

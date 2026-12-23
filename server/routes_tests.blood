@@ -1,0 +1,125 @@
+/// Route tests for the Oriel server.
+namespace oriel
+
+fn body_text(res: http.Response) -> str {
+    std.bytes.to_str(res.body.as_bytes()) ?? ""
+}
+
+test "GET / renders the landing page" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/")
+        assert res.status == 200u16
+        assert res.content_type == "text/html; charset=utf-8"
+        let body = body_text(res)
+        assert body.contains("Windows")
+        assert body.contains("Oriel")
+    }
+}
+
+test "GET /health returns ok" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/health")
+        assert res.status == 200u16
+        assert body_text(res) == "ok\n"
+    }
+}
+
+test "GET /api/widgets lists 115 widgets" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/api/widgets")
+        assert res.status == 200u16
+        assert res.content_type == "application/json; charset=utf-8"
+        let body = body_text(res)
+        assert body.contains("\"widgets\":[")
+        assert body.split("{\"id\":").len() - 1u64 == 115u64
+    }
+}
+
+test "GET /site.css serves the stylesheet" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/site.css")
+        assert res.status == 200u16
+        assert res.content_type == "text/css; charset=utf-8"
+        assert body_text(res).contains("--bg")
+    }
+}
+
+test "GET /privacy/ and /privacy render the privacy page" {
+    provide { std.sys.Host, Site(".") } {
+        let a: http.Response = http.call(.Get, "/privacy/")
+        assert a.status == 200u16
+        assert body_text(a).contains("Privacy")
+        let b: http.Response = http.call(.Get, "/privacy")
+        assert b.status == 200u16
+        assert body_text(b).contains("Privacy")
+    }
+}
+
+test "GET /media/hero.jpg serves a JPEG" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/media/hero.jpg")
+        assert res.status == 200u16
+        assert res.content_type == "image/jpeg"
+        assert res.header("Cache-Control") == .Some("public, max-age=3600")
+        let bytes: [u8] = res.body.as_bytes()
+        assert bytes.len() > 1000u64
+        assert bytes[0] == 0xFFu8 && bytes[1] == 0xD8u8
+    }
+}
+
+test "GET /oriel.wasm serves the wasm client" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/oriel.wasm")
+        assert res.status == 200u16
+        assert res.content_type == "application/wasm"
+        assert res.header("Cache-Control") == .Some("no-cache")
+        let bytes: [u8] = res.body.as_bytes()
+        assert bytes.len() > 1000u64
+        assert bytes[0] == 0x00u8 && bytes[1] == 0x61u8 && bytes[2] == 0x73u8 && bytes[3] == 0x6Du8
+    }
+}
+
+test "GET /oriel.js serves the host runtime" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/oriel.js")
+        assert res.status == 200u16
+        assert res.content_type == "text/javascript; charset=utf-8"
+        assert res.header("Cache-Control") == .Some("no-cache")
+        assert body_text(res).contains("oriel.wasm")
+    }
+}
+
+test "GET /nope is 404" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/nope")
+        assert res.status == 404u16
+    }
+}
+
+test "media traversal is rejected" {
+    provide { std.sys.Host, Site(".") } {
+        let res: http.Response = http.call(.Get, "/media/../package.blood")
+        assert res.status == 404u16
+    }
+}
+
+test "GET /media/states.mp4 supports byte ranges" {
+    provide { std.sys.Host, Site(".") } {
+        let full: http.Response = http.call(.Get, "/media/states.mp4")
+        assert full.status == 200u16
+        assert full.header("Accept-Ranges") == .Some("bytes")
+        let total = full.body.as_bytes().len()
+        assert total > 1000u64
+        let part: http.Response = http.call(.Get, "/media/states.mp4", "Range: bytes=0-99\r\n")
+        assert part.status == 206u16
+        assert part.body.as_bytes().len() == 100u64
+        assert part.header("Content-Range") == .Some("bytes 0-99/${total}")
+        let tail: http.Response = http.call(.Get, "/media/states.mp4", "Range: bytes=-100\r\n")
+        assert tail.status == 206u16
+        assert tail.body.as_bytes().len() == 100u64
+        assert tail.header("Content-Range") == .Some("bytes ${total - 100u64}-${total - 1u64}/${total}")
+        let bad: http.Response = http.call(.Get, "/media/states.mp4", "Range: bytes=99999999-\r\n")
+        assert bad.status == 416u16
+        assert bad.header("Content-Range") == .Some("bytes */${total}")
+    }
+}

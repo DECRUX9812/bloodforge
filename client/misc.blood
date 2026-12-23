@@ -1,0 +1,227 @@
+/// Sandbox links, the glide down to the buy section, and the buy button that
+/// leans towards the pointer.
+namespace oriel.client
+
+pub const CB_GLIDE: u32 = 10u32
+pub const CB_GLIDE_STOP: u32 = 11u32
+pub const CB_LEAN_MOVE: u32 = 12u32
+pub const CB_LEAN_LEAVE: u32 = 13u32
+
+pub struct MiscState {
+    pub glide_links: Vec<u32> = [],
+    pub buy: u32 = 0u32,
+    pub glide_active: bool = false,
+    pub glide_from: f64 = 0.0,
+    pub glide_end: f64 = 0.0,
+    pub glide_began: f64 = 0.0,
+    pub glide_lasts: f64 = 0.0,
+    pub glide_href: str = "",
+    pub glide_target: u32 = 0u32,
+    pub glide_link: u32 = 0u32,
+    pub lean_near: bool = false,
+    pub lean_run: bool = false,
+    pub lean_tx: f64 = 0.0,
+    pub lean_ty: f64 = 0.0,
+    pub lean_x: f64 = 0.0,
+    pub lean_y: f64 = 0.0,
+    pub lean_ok: bool = false,
+    pub ready: bool = false,
+}
+
+fn misc_abs(v: f64) -> f64 {
+    if v < 0.0 { -v } else { v }
+}
+
+fn misc_restore_link(mut s: MiscState) needs { Js } {
+    if s.glide_link != 0u32 {
+        dom_attr(s.glide_link, "href", s.glide_href)
+        s.glide_link = 0u32
+    }
+}
+
+fn misc_arrive(mut s: MiscState) needs { Js } {
+    dom_replace_hash(s.glide_href)
+    misc_restore_link(mut s)
+    if s.glide_target != 0u32 {
+        let btn = dom_query_in(s.glide_target, "a[data-store=\"checkout\"]")
+        if btn != 0u32 {
+            dom_focus(btn)
+        }
+    }
+}
+
+fn misc_stop_glide(mut s: MiscState) needs { Js } {
+    if s.glide_active {
+        s.glide_active = false
+        dom_scroll_behavior_auto(false)
+        misc_restore_link(mut s)
+    }
+}
+
+fn misc_update_lean_near(mut s: MiscState, ctx: Ctx) needs { Js } {
+    if !s.lean_ok || s.buy == 0u32 {
+        s.lean_near = false
+        return
+    }
+    let top = dom_rect_top(s.buy)
+    let bottom = top + dom_rect_h(s.buy)
+    s.lean_near = bottom > -200.0 && top < ctx.inner_h + 200.0
+    if !s.lean_near {
+        s.lean_tx = 0.0
+        s.lean_ty = 0.0
+    }
+}
+
+pub fn misc_init(mut s: MiscState, ctx: Ctx) needs { Js } {
+    if dom_query_has("polar", "sandbox") {
+        let buy_sec = dom_query("#buy")
+        if buy_sec != 0u32 {
+            let co = dom_attr_str(buy_sec, "data-sandbox-checkout")
+            let po = dom_attr_str(buy_sec, "data-sandbox-portal")
+            let checkouts = dom_query_all("a[data-store=\"checkout\"]")
+            let cn = dom_list_len(checkouts)
+            for i in 0..cn {
+                dom_attr(dom_list_get(checkouts, i), "href", co)
+            }
+            let portals = dom_query_all("a[data-store=\"portal\"]")
+            let pn = dom_list_len(portals)
+            for i in 0..pn {
+                dom_attr(dom_list_get(portals, i), "href", po)
+            }
+            let test_mode = dom_query("#test-mode")
+            if test_mode != 0u32 {
+                dom_attr_remove(test_mode, "hidden")
+            }
+        }
+    }
+    let links = dom_query_all("a[data-glide]")
+    let ln = dom_list_len(links)
+    for i in 0..ln {
+        let link = dom_list_get(links, i)
+        s.glide_links.push(link)
+        dom_on(link, "click", CB_GLIDE)
+    }
+    dom_on_window("wheel", CB_GLIDE_STOP)
+    dom_on_window("touchstart", CB_GLIDE_STOP)
+    dom_on_window("pointerdown", CB_GLIDE_STOP)
+    dom_on_window("keydown", CB_GLIDE_STOP)
+    s.buy = dom_query("a.buy")
+    if s.buy != 0u32 && !ctx.still && !ctx.calm && dom_pointer_fine() {
+        dom_on_window("pointermove", CB_LEAN_MOVE)
+        dom_on_document("pointerleave", CB_LEAN_LEAVE)
+        s.lean_ok = true
+    }
+    misc_update_lean_near(mut s, ctx)
+    s.ready = true
+}
+
+pub fn misc_fonts(mut _s: MiscState, _ctx: Ctx) {}
+
+pub fn misc_tick(mut s: MiscState, ctx: Ctx) needs { Js } {
+    if !s.ready { return }
+    if s.glide_active {
+        let t0 = if s.glide_lasts > 0.0 { (ctx.now - s.glide_began) / s.glide_lasts } else { 1.0 }
+        let t = if t0 < 0.0 { 0.0 } else if t0 > 1.0 { 1.0 } else { t0 }
+        dom_scroll_to(s.glide_from + (s.glide_end - s.glide_from) * oriel.core.ease_glide(t))
+        if t >= 1.0 {
+            s.glide_active = false
+            dom_scroll_behavior_auto(false)
+            misc_arrive(mut s)
+        }
+    }
+    if s.lean_ok && s.buy != 0u32 {
+        misc_update_lean_near(mut s, ctx)
+        if s.lean_run || s.lean_tx != 0.0 || s.lean_ty != 0.0 {
+            s.lean_x += (s.lean_tx - s.lean_x) * 0.13
+            s.lean_y += (s.lean_ty - s.lean_y) * 0.13
+            if s.lean_tx == 0.0 && s.lean_ty == 0.0 && misc_abs(s.lean_x) < 0.05 && misc_abs(s.lean_y) < 0.05 {
+                s.lean_x = 0.0
+                s.lean_y = 0.0
+                s.lean_run = false
+            }
+            dom_style(s.buy, "--mx", "${oriel.core.fmt2(s.lean_x)}px")
+            dom_style(s.buy, "--my", "${oriel.core.fmt2(s.lean_y)}px")
+            dom_style(s.buy, "--lx", "${oriel.core.fmt2(s.lean_x * 0.4)}px")
+            dom_style(s.buy, "--ly", "${oriel.core.fmt2(s.lean_y * 0.4)}px")
+        }
+    }
+}
+
+pub fn misc_event(mut s: MiscState, ctx: Ctx, cb: u32, el: u32, _target: u32, a: f64, b: f64, c: f64) -> u32 needs { Js } {
+    if cb == CB_GLIDE {
+        let href = dom_attr_str(el, "href")
+        if href == "" { return 0u32 }
+        let to = dom_query(href)
+        if to == 0u32 { return 0u32 }
+        misc_stop_glide(mut s)
+        s.glide_href = href
+        s.glide_target = to
+        s.glide_link = el
+        dom_attr_remove(el, "href")
+        let from = dom_scroll_y()
+        let block = dom_query_in(to, ".end-in")
+        if block == 0u32 { block = to }
+        let box_top = dom_rect_top(block) + from
+        let box_h = dom_rect_h(block)
+        let room0 = ctx.inner_h - 72.0 - box_h
+        let room = if room0 > 0.0 { room0 } else { 0.0 }
+        let max_y = dom_scroll_h() - ctx.inner_h
+        let end0 = box_top - 72.0 - room / 2.0
+        let end1 = if end0 < max_y { end0 } else { max_y }
+        let end = if end1 > 0.0 { end1 } else { 0.0 }
+        let dist = misc_abs(end - from)
+        if ctx.calm || dist < 4.0 {
+            dom_scroll_to(end)
+            misc_arrive(mut s)
+            return 0u32
+        }
+        let lasts0 = dist * 0.26
+        let lasts = if lasts0 < 900.0 { 900.0 } else if lasts0 > 2400.0 { 2400.0 } else { lasts0 }
+        s.glide_from = from
+        s.glide_end = end
+        s.glide_began = ctx.now
+        s.glide_lasts = lasts
+        s.glide_active = true
+        dom_scroll_behavior_auto(true)
+        return 0u32
+    }
+    if cb == CB_GLIDE_STOP {
+        misc_stop_glide(mut s)
+        return 0u32
+    }
+    if cb == CB_LEAN_MOVE {
+        if s.lean_ok && s.lean_near && c == 0.0 && s.buy != 0u32 {
+            let r_left = dom_rect_left(s.buy)
+            let r_top = dom_rect_top(s.buy)
+            let r_w = dom_rect_w(s.buy)
+            let r_h = dom_rect_h(s.buy)
+            let dx = a - (r_left + r_w / 2.0 - s.lean_x)
+            let dy = b - (r_top + r_h / 2.0 - s.lean_y)
+            let in_reach = misc_abs(dx) < r_w / 2.0 + 150.0 && misc_abs(dy) < r_h / 2.0 + 150.0
+            if in_reach {
+                let tx0 = dx * 0.09
+                s.lean_tx = if tx0 < -16.0 { -16.0 } else if tx0 > 16.0 { 16.0 } else { tx0 }
+                let ty0 = dy * 0.16
+                s.lean_ty = if ty0 < -10.0 { -10.0 } else if ty0 > 10.0 { 10.0 } else { ty0 }
+            } else {
+                s.lean_tx = 0.0
+                s.lean_ty = 0.0
+            }
+            s.lean_run = true
+        }
+        return 0u32
+    }
+    if cb == CB_LEAN_LEAVE {
+        s.lean_tx = 0.0
+        s.lean_ty = 0.0
+        return 0u32
+    }
+    0u32
+}
+
+pub fn misc_scroll(mut s: MiscState, ctx: Ctx) needs { Js } {
+    if !s.ready { return }
+    misc_update_lean_near(mut s, ctx)
+}
+
+pub fn misc_resize(mut _s: MiscState, _ctx: Ctx) {}

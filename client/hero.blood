@@ -1,0 +1,134 @@
+/// The opening desktop: the film's painting caption and the sky canvas that
+/// carries the film's colours up under the header.
+namespace oriel.client
+
+pub const CB_HERO_SEEK: u32 = 600u32
+pub const CB_HERO_LOADED: u32 = 601u32
+
+pub struct HeroState {
+    pub desk: u32 = 0u32,
+    pub film: u32 = 0u32,
+    pub hang: u32 = 0u32,
+    pub ttl: u32 = 0u32,
+    pub by: u32 = 0u32,
+    pub counts: u32 = 0u32,
+    pub sky: u32 = 0u32,
+    pub sky_ctx: u32 = 0u32,
+    pub at: u64 = 0u64,
+    pub seen: bool = true,
+    pub framed: bool = false,
+    pub bw: f64 = 0.0,
+    pub bh: f64 = 0.0,
+    pub poster: u32 = 0u32,
+    pub last_idx: u64 = 0u64,
+}
+
+fn hero_measure(mut s: HeroState) needs { Js } {
+    if s.film != 0u32 {
+        s.bw = dom_client_w(s.film)
+        s.bh = dom_client_h(s.film)
+    }
+}
+
+fn hero_caption(s: HeroState, i: u64) needs { Js } {
+    if i >= oriel.core.PAINTINGS.len() { return }
+    let p = oriel.core.PAINTINGS[i]
+    if s.ttl != 0u32 { dom_text(s.ttl, p.title) }
+    if s.by != 0u32 { dom_text(s.by, p.artist) }
+    let n = dom_list_len(s.counts)
+    for k in 0..n {
+        let c = dom_list_get(s.counts, k)
+        dom_class_toggle(c, "on", k.to_u64() == i)
+    }
+}
+
+fn hero_show(mut s: HeroState, i: u64, ctx: Ctx, animate: bool) needs { Js } {
+    s.at = i
+    hero_caption(s, i)
+    if !animate || ctx.still || ctx.calm { return }
+    if s.hang != 0u32 {
+        dom_class_remove(s.hang, "swap")
+        dom_reflow(s.hang)
+        dom_class_add(s.hang, "swap")
+    }
+}
+
+fn hero_sky_from(s: HeroState, src: u32, w: f64, h: f64) needs { Js } {
+    if w <= 0.0 || h <= 0.0 || s.bw <= 0.0 || s.bh <= 0.0 { return }
+    let a = s.bw / w
+    let b = s.bh / h
+    let scale = if a > b { a } else { b }
+    let sw0 = s.bw / scale
+    let sw = if sw0 < w { sw0 } else { w }
+    dom_c2d_draw_image(s.sky_ctx, src, (w - sw) / 2.0, h * 0.06, sw, h * 0.14, 0.0, 0.0, 48.0, 6.0)
+}
+
+pub fn hero_init(mut s: HeroState, ctx: Ctx) needs { Js } {
+    s.desk = dom_query("#desk")
+    if s.desk == 0u32 { return }
+    s.film = dom_query_in(s.desk, "video")
+    if s.film == 0u32 { return }
+    s.hang = dom_query("#hanging")
+    if s.hang != 0u32 {
+        s.ttl = dom_query_in(s.hang, ".ttl")
+        s.by = dom_query_in(s.hang, ".by")
+        s.counts = dom_query_all_in(s.hang, ".count i")
+    }
+    s.sky = dom_query_in(s.desk, "canvas.desk-sky")
+    if s.sky != 0u32 {
+        s.sky_ctx = dom_c2d(s.sky, true)
+        dom_c2d_size(s.sky_ctx, 48u32, 6u32)
+        dom_c2d_smoothing(s.sky_ctx, true, true)
+    }
+    s.poster = dom_create_img("")
+    dom_img_src(s.poster, dom_attr_str(s.film, "poster"))
+    dom_on(s.film, "seeked", CB_HERO_SEEK)
+    dom_on(s.film, "loadeddata", CB_HERO_LOADED)
+    s.at = 0u64
+    s.last_idx = 0u64
+    s.framed = false
+    hero_show(mut s, 0u64, ctx, false)
+    hero_measure(mut s)
+    let top = dom_rect_top(s.desk)
+    let bottom = top + dom_rect_h(s.desk)
+    s.seen = bottom > 0.0 && top < ctx.inner_h
+}
+
+pub fn hero_fonts(mut _s: HeroState, _ctx: Ctx) {}
+
+pub fn hero_tick(mut s: HeroState, ctx: Ctx) needs { Js } {
+    if s.film == 0u32 { return }
+    let idx = oriel.core.painting_index(dom_video_time(s.film))
+    if idx != s.at {
+        hero_show(mut s, idx, ctx, true)
+    }
+    s.last_idx = idx
+    if s.sky_ctx != 0u32 && s.seen {
+        if dom_video_ready(s.film) {
+            hero_sky_from(s, s.film, dom_video_w(s.film).to_f64(), dom_video_h(s.film).to_f64())
+            s.framed = true
+        } else if !s.framed && s.poster != 0u32 && dom_img_ready(s.poster) {
+            hero_sky_from(s, s.poster, dom_img_w(s.poster).to_f64(), dom_img_h(s.poster).to_f64())
+        }
+    }
+}
+
+pub fn hero_event(mut s: HeroState, ctx: Ctx, cb: u32, _el: u32, _target: u32, _a: f64, _b: f64, _c: f64) -> u32 needs { Js } {
+    if cb == CB_HERO_SEEK || cb == CB_HERO_LOADED {
+        hero_tick(mut s, ctx)
+    }
+    0u32
+}
+
+pub fn hero_scroll(mut s: HeroState, ctx: Ctx) needs { Js } {
+    if s.desk != 0u32 {
+        let top = dom_rect_top(s.desk)
+        let bottom = top + dom_rect_h(s.desk)
+        s.seen = bottom > 0.0 && top < ctx.inner_h
+    }
+    hero_measure(mut s)
+}
+
+pub fn hero_resize(mut s: HeroState, _ctx: Ctx) needs { Js } {
+    hero_measure(mut s)
+}

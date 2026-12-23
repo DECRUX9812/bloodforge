@@ -1,0 +1,9 @@
+Package {
+    name: "oriel.client"
+    version: "0.1.0"
+    deps: [Dep { name: "oriel.core" }]
+    ffi: Ffi {
+        symbols: ["js_*", "oriel_*"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}

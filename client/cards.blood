@@ -1,0 +1,246 @@
+/// Each feature's film starts as its card in lamps and comes into focus on
+/// its own once most of it is in view.
+namespace oriel.client
+
+priv const STEPS: [f64; 6] = [0.72, 0.52, 0.37, 0.26, 0.18, 0.12]
+priv const MOSTLY: f64 = 0.65
+priv const HOLD: f64 = 260.0
+priv const STEP: f64 = 115.0
+
+pub struct CardState {
+    pub fig: u32 = 0u32,
+    pub video: u32 = 0u32,
+    pub host: u32 = 0u32,
+    pub lamps: Lamps = Lamps {},
+    pub card_vid: u32 = 0u32,
+    pub poster: u32 = 0u32,
+    pub c0: f64 = 8.0,
+    pub mask: u32 = 0u32,
+    pub seg: u32 = 0u32,
+    pub phase: u8 = 0u8,
+    pub step: i64 = -1i64,
+    pub near: bool = false,
+    pub lit: f64 = 0.0,
+    pub from: f64 = 0.0,
+    pub cols: u32 = 0u32,
+    pub rows: u32 = 0u32,
+    pub kind_code: u8 = 0u8,
+    pub word: str = "",
+    pub done: bool = false,
+}
+
+pub struct CardsState {
+    pub cards: Vec<CardState> = Vec.new<CardState>(),
+    pub ready: bool = false,
+    pub last_scroll: f64 = 0.0,
+}
+
+fn build(mut card: CardState) needs { Js } {
+    let c0 = oriel.core.clamp_f64(dom_client_w(card.fig) / 72.0, 4.0, 13.0)
+    card.c0 = c0
+    if lamps_set_cell(mut card.lamps, c0) {
+        card.cols = card.lamps.cols
+        card.rows = card.lamps.rows
+        if card.kind_code == 1u8 {
+            card.seg = seg_mask(card.word, card.cols, card.rows)
+        } else {
+            let cap_frac: f64 = if card.kind_code == 0u8 { 0.2 } else { 0.24 }
+            let yfrac: f64 = if card.kind_code == 0u8 { 0.3 } else { 0.5 }
+            let cap = oriel.core.round_u64(card.rows.to_f64() * cap_frac).to_f64()
+            card.mask = word_mask(card.word, card.cols, card.rows, cap, yfrac)
+        }
+    }
+}
+
+fn place(mut card: CardState, ctx: Ctx) needs { Js } {
+    let top = dom_rect_top(card.fig)
+    let h = dom_rect_h(card.fig)
+    let bottom = top + h
+    let vh = ctx.inner_h
+    card.near = bottom > -40.0 && top < vh + 40.0
+    let seen_top = if top > 0.0 { top } else { 0.0 }
+    let seen_bot = if bottom < vh { bottom } else { vh }
+    let seen = seen_bot - seen_top
+    let full = if h < vh { h } else { vh }
+    if card.from == 0.0 && card.cols > 0u32 && seen >= full * MOSTLY {
+        card.from = ctx.now
+    }
+    if card.near && card.lit == 0.0 {
+        card.lit = ctx.now
+    }
+    if card.card_vid != 0u32 {
+        if card.near && card.phase == 0u8 {
+            if dom_attr_str(card.card_vid, "src") == "" {
+                dom_video_src(card.card_vid, dom_attr_str(card.card_vid, "data-src"))
+            }
+            if dom_video_paused(card.card_vid) {
+                dom_video_play(card.card_vid)
+            }
+        } else if !dom_video_paused(card.card_vid) {
+            dom_video_pause(card.card_vid)
+        }
+    }
+}
+
+fn advance(mut card: CardState, now: f64) needs { Js } {
+    if card.from == 0.0 || card.phase == 2u8 { return }
+    let s = std.f64.floor((now - card.from - HOLD) / STEP).to_i64()
+    if s < 0i64 { return }
+    if s >= 6i64 {
+        card.phase = 2u8
+        card.done = true
+        dom_class_add(card.fig, "done")
+        if card.card_vid != 0u32 && !dom_video_paused(card.card_vid) {
+            dom_video_pause(card.card_vid)
+        }
+        return
+    }
+    if s != card.step {
+        card.step = s
+        let target = card.c0 * STEPS[s.to_u64()]
+        let target = if target < 2.0 { 2.0 } else { target }
+        lamps_set_cell(mut card.lamps, target)
+        card.phase = 1u8
+    }
+}
+
+fn film(card: CardState) -> u32 needs { Js } {
+    if lamps_ready(card.video, true) { card.video } else { card.poster }
+}
+
+pub fn cards_init(mut s: CardsState, ctx: Ctx) needs { Js } {
+    let list = dom_query_all(".ch-film[data-card]")
+    let n = dom_list_len(list)
+    if n == 0u32 { return }
+    if ctx.still || ctx.calm {
+        for i in 0..n {
+            let fig = dom_list_get(list, i)
+            dom_class_add(fig, "done")
+        }
+        return
+    }
+    for i in 0..n {
+        let fig = dom_list_get(list, i)
+        let video = dom_query_in(fig, "video")
+        let host = dom_create("lamps")
+        dom_attr(host, "aria-hidden", "true")
+        dom_append(fig, host)
+        let L = lamps_new(host)
+        let kind = dom_attr_str(fig, "data-card")
+        let word = dom_attr_str(fig, "data-word")
+        let kind_code: u8 = if kind == "spectrum" {
+            0u8
+        } else if kind == "seg" {
+            1u8
+        } else if kind == "self" {
+            2u8
+        } else {
+            3u8
+        }
+        let card_vid: u32 = 0u32
+        if kind.ends_with(".mp4") {
+            card_vid = dom_create_video("")
+            dom_attr(card_vid, "data-src", kind)
+        }
+        let poster = dom_create_img("")
+        dom_img_src(poster, dom_attr_str(video, "poster"))
+        s.cards.push(CardState {
+            fig: fig,
+            video: video,
+            host: host,
+            lamps: L,
+            card_vid: card_vid,
+            poster: poster,
+            c0: 8.0,
+            mask: 0u32,
+            seg: 0u32,
+            phase: 0u8,
+            step: -1i64,
+            near: false,
+            lit: 0.0,
+            from: 0.0,
+            cols: 0u32,
+            rows: 0u32,
+            kind_code: kind_code,
+            word: word,
+            done: false,
+        })
+    }
+    cards_scroll(mut s, ctx)
+}
+
+pub fn cards_fonts(mut s: CardsState, ctx: Ctx) needs { Js } {
+    s.ready = true
+    for c in mut s.cards {
+        build(mut c)
+        place(mut c, ctx)
+    }
+}
+
+pub fn cards_tick(mut s: CardsState, ctx: Ctx) needs { Js } {
+    let now = ctx.now
+    let hidden = dom_hidden()
+    for c in mut s.cards {
+        advance(mut c, now)
+        if !c.near || c.phase == 2u8 || hidden || c.cols == 0u32 { continue }
+        if c.phase == 0u8 {
+            if c.kind_code == 0u8 {
+                spectrum(c.lamps, now)
+            } else if c.kind_code == 1u8 {
+                lamps_fill(c.lamps, 0.0, 0.0, 0.0, 1.0)
+                let k = oriel.core.clamp_f64((now - c.lit) / 600.0, 0.0, 1.0)
+                let alpha = if k < 1.0 { k } else { 0.93 + 0.07 * std.f64.sin(now / 47.0) }
+                dom_c2d_global_alpha(c.lamps.g, alpha)
+                if c.seg != 0u32 {
+                    dom_c2d_draw_image(c.lamps.g, c.seg, 0.0, 0.0, c.cols.to_f64(), c.rows.to_f64(), 0.0, 0.0, c.cols.to_f64(), c.rows.to_f64())
+                }
+                dom_c2d_global_alpha(c.lamps.g, 1.0)
+            } else {
+                let src = if c.kind_code == 2u8 { film(c) } else { c.card_vid }
+                let is_vid = if c.kind_code == 2u8 { src == c.video } else { true }
+                if src != 0u32 && lamps_ready(src, is_vid) {
+                    let (w, h) = lamps_size(src, is_vid)
+                    lamps_cover(c.lamps, src, w, h)
+                } else {
+                    lamps_fill(c.lamps, 0.0, 0.0, 0.0, 1.0)
+                }
+                if c.kind_code == 2u8 {
+                    lamps_fill(c.lamps, 0.0, 0.0, 0.0, 0.55)
+                } else {
+                    lamps_fill(c.lamps, 0.0, 0.0, 0.0, 0.38)
+                }
+            }
+            if c.mask != 0u32 {
+                dom_c2d_draw_image(c.lamps.g, c.mask, 0.0, 0.0, c.cols.to_f64(), c.rows.to_f64(), 0.0, 0.0, c.cols.to_f64(), c.rows.to_f64())
+            }
+            lamps_flush(c.lamps)
+        } else {
+            let src = film(c)
+            let is_vid = src == c.video
+            if src != 0u32 && lamps_ready(src, is_vid) {
+                let (w, h) = lamps_size(src, is_vid)
+                lamps_cover(c.lamps, src, w, h)
+            } else {
+                lamps_fill(c.lamps, 0.0, 0.0, 0.0, 1.0)
+            }
+            lamps_flush(c.lamps)
+        }
+    }
+}
+
+pub fn cards_event(mut _s: CardsState, _ctx: Ctx, _cb: u32, _el: u32, _target: u32, _a: f64, _b: f64, _c: f64) -> u32 { 0u32 }
+
+pub fn cards_scroll(mut s: CardsState, ctx: Ctx) needs { Js } {
+    s.last_scroll = ctx.scroll_y
+    for c in mut s.cards {
+        place(mut c, ctx)
+    }
+}
+
+pub fn cards_resize(mut s: CardsState, ctx: Ctx) needs { Js } {
+    for c in mut s.cards {
+        build(mut c)
+        c.step = -1i64
+        place(mut c, ctx)
+    }
+}

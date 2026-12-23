@@ -1,0 +1,453 @@
+/// The pill's chapter list, the whole-bar film's moments, the header's active
+/// link, the ambient glow canvas and the films that play only while seen.
+namespace oriel.client
+
+const CB_NOW_CLICK: u32 = 100u32
+const CB_NOW_OVER: u32 = 101u32
+const CB_NOW_LEAVE: u32 = 102u32
+const CB_PILL_TIME: u32 = 103u32
+const CB_PILL_SEEK: u32 = 104u32
+const CB_MOMENT_CLICK: u32 = 110u32
+const CB_MOMENT_OVER: u32 = 111u32
+const CB_MOMENT_LEAVE: u32 = 112u32
+const CB_FILM_TIME: u32 = 113u32
+const CB_FILM_SEEK: u32 = 114u32
+const CB_WATCH: u32 = 120u32
+
+@derive(Copy)
+pub struct Ambient {
+    pub box: u32 = 0u32,
+    pub canvas: u32 = 0u32,
+    pub ctx: u32 = 0u32,
+    pub video: u32 = 0u32,
+    pub poster: u32 = 0u32,
+    pub seen: bool = true,
+    pub last: f64 = 0.0,
+}
+
+pub struct ChaptersState {
+    pub pill_video: u32 = 0u32,
+    pub pill_list: u32 = 0u32,
+    pub pill_say: u32 = 0u32,
+    pub film_video: u32 = 0u32,
+    pub film_list: u32 = 0u32,
+    pub nav_links: u32 = 0u32,
+    pub nav_sections: Vec<u32> = Vec.new<u32>(),
+    pub pill_at: i64 = -1i64,
+    pub film_at: i64 = -1i64,
+    pub pill_seen: bool = true,
+    pub film_seen: bool = true,
+    pub pill_hover: i64 = -1i64,
+    pub film_hover: i64 = -1i64,
+    pub last_nav: f64 = -1000.0,
+    pub last_ambient: f64 = -1000.0,
+    pub last_films: f64 = -1000.0,
+    pub films: Vec<u32> = Vec.new<u32>(),
+    pub ambients: Vec<Ambient> = Vec.new<Ambient>(),
+    pub state_hash: bool = false,
+    pub ready: bool = false,
+}
+
+fn parse_index(el: u32) -> i64 needs { Js } {
+    if el == 0u32 { return -1i64 }
+    let txt = dom_attr_str(el, "data-i")
+    if txt.len() == 0u64 { return -1i64 }
+    let v = std.num.parse_u64(txt) ?? 1_000_000u64
+    if v >= 1_000_000u64 { return -1i64 }
+    v.to_i64()
+}
+
+fn show_pill(mut s: ChaptersState, i: u64) needs { Js } {
+    if i >= oriel.core.STATES.len() { return }
+    if i.to_i64() == s.pill_at { return }
+    s.pill_at = i.to_i64()
+    let btns = dom_query_all_in(s.pill_list, "button")
+    let n = dom_list_len(btns)
+    for k in 0..n {
+        let b = dom_list_get(btns, k)
+        let on = k.to_u64() == i
+        dom_class_toggle(b, "on", on)
+        if on {
+            dom_attr(b, "aria-current", "true")
+        } else {
+            dom_attr(b, "aria-current", "false")
+            let nm = dom_query_in(b, ".nm")
+            if nm != 0u32 { dom_style_remove(nm, "--p") }
+        }
+    }
+    if s.pill_say != 0u32 {
+        dom_html(s.pill_say, oriel.core.STATES[i].say)
+    }
+}
+
+fn show_film(mut s: ChaptersState, i: u64) needs { Js } {
+    if i >= oriel.core.MOMENTS.len() { return }
+    if i.to_i64() == s.film_at { return }
+    s.film_at = i.to_i64()
+    let btns = dom_query_all_in(s.film_list, "button")
+    let n = dom_list_len(btns)
+    for k in 0..n {
+        let b = dom_list_get(btns, k)
+        let on = k.to_u64() == i
+        dom_class_toggle(b, "on", on)
+        if on {
+            dom_attr(b, "aria-current", "true")
+        } else {
+            dom_attr(b, "aria-current", "false")
+            let nm = dom_query_in(b, ".nm")
+            if nm != 0u32 { dom_style_remove(nm, "--p") }
+        }
+    }
+}
+
+fn update_nav(mut s: ChaptersState, ctx: Ctx) needs { Js } {
+    let n = dom_list_len(s.nav_links)
+    let limit = ctx.inner_h * 0.7
+    let best: i64 = -1i64
+    let most: f64 = 0.0
+    for i in 0..n {
+        if i.to_u64() >= s.nav_sections.len() { continue }
+        let sec = s.nav_sections[i.to_u64()]
+        if sec == 0u32 { continue }
+        let top = dom_rect_top(sec)
+        let h = dom_rect_h(sec)
+        let lo = if top > 64.0 { top } else { 64.0 }
+        let bottom = top + h
+        let hi = if bottom < limit { bottom } else { limit }
+        let vis = hi - lo
+        let visible = if vis > 0.0 { vis } else { 0.0 }
+        let denom = if h > 1.0 { h } else { 1.0 }
+        let ratio = visible / denom
+        if ratio > most {
+            most = ratio
+            best = i.to_i64()
+        }
+    }
+    for i in 0..n {
+        let link = dom_list_get(s.nav_links, i)
+        let on = best >= 0i64 && i.to_i64() == best
+        dom_class_toggle(link, "on", on)
+    }
+}
+
+pub fn chapters_init(mut s: ChaptersState, ctx: Ctx) needs { Js } {
+    // The pill, alone: the list beside it.
+    let video = dom_query("#pill-film video")
+    let list = dom_query("#now")
+    let say = dom_query("#now-say")
+    if video != 0u32 && list != 0u32 {
+        s.pill_video = video
+        s.pill_list = list
+        s.pill_say = say
+        dom_html(list, oriel.core.now_list_html())
+        dom_on_delegate(list, "click", "button", CB_NOW_CLICK)
+        dom_on_delegate(list, "pointerover", "button", CB_NOW_OVER)
+        dom_on(list, "pointerleave", CB_NOW_LEAVE)
+        dom_on(video, "timeupdate", CB_PILL_TIME)
+        dom_on(video, "seeked", CB_PILL_SEEK)
+        show_pill(mut s, 0u64)
+        // (#state-code and the like: that state, held still.)
+        let h = dom_hash_str()
+        if h.starts_with("state-") {
+            let rest: view str = h[6u64..h.len()]
+            let id = ""
+            let going = true
+            for ch in rest.chars() {
+                if going {
+                    if ch >= 97u32 && ch <= 122u32 {
+                        id.push_char(std.text.Char(ch))
+                    } else {
+                        going = false
+                    }
+                }
+            }
+            if id.len() > 0u64 {
+                let found = oriel.core.state_index_by_id(id)
+                if found is .Some(n) {
+                    dom_video_remove_autoplay(video)
+                    dom_video_pause(video)
+                    dom_video_seek(video, oriel.core.STATES[n].at + 1.6)
+                    show_pill(mut s, n)
+                    s.state_hash = true
+                }
+            }
+        }
+    }
+
+    // The whole bar: the row of moments under its film.
+    let fv = dom_query("#film-box video")
+    let fl = dom_query("#moments")
+    if fv != 0u32 && fl != 0u32 {
+        s.film_video = fv
+        s.film_list = fl
+        dom_html(fl, oriel.core.moments_list_html())
+        dom_on_delegate(fl, "click", "button", CB_MOMENT_CLICK)
+        dom_on_delegate(fl, "pointerover", "button", CB_MOMENT_OVER)
+        dom_on(fl, "pointerleave", CB_MOMENT_LEAVE)
+        dom_on(fv, "timeupdate", CB_FILM_TIME)
+        dom_on(fv, "seeked", CB_FILM_SEEK)
+        show_film(mut s, 0u64)
+    }
+
+    // The header: the link for the part of the page in view is lit.
+    let links = dom_query_all(".nav-links a")
+    s.nav_links = links
+    let ln = dom_list_len(links)
+    for i in 0..ln {
+        let link = dom_list_get(links, i)
+        let href = dom_attr_str(link, "href")
+        let sec = 0u32
+        if href.starts_with("#") && href.len() > 1u64 {
+            sec = dom_query(href)
+        }
+        s.nav_sections.push(sec)
+    }
+
+    // "Watch it work" starts the whole-bar clip from the beginning.
+    let watch = dom_query_all(r###"a[href="#meet"]"###)
+    let wn = dom_list_len(watch)
+    for i in 0..wn {
+        dom_on(dom_list_get(watch, i), "click", CB_WATCH)
+    }
+
+    // The light the whole-bar film throws.
+    let boxes = dom_query_all(".film")
+    let bn = dom_list_len(boxes)
+    for i in 0..bn {
+        let box = dom_list_get(boxes, i)
+        let cv = dom_query_in(box, "canvas.ambient")
+        let vid = dom_query_in(box, "video")
+        if cv != 0u32 && vid != 0u32 {
+            let c2 = dom_c2d(cv, true)
+            let poster = dom_create_img("")
+            dom_img_src(poster, dom_attr_str(vid, "poster"))
+            s.ambients.push(Ambient { box: box, canvas: cv, ctx: c2, video: vid, poster: poster, seen: true, last: 0.0 })
+        }
+    }
+
+    // Films: playing only while they can be seen.
+    let vids = dom_query_all("video")
+    let vn = dom_list_len(vids)
+    for i in 0..vn {
+        s.films.push(dom_list_get(vids, i))
+    }
+    if ctx.calm {
+        for i in 0..s.films.len() {
+            let v = s.films[i]
+            dom_video_pause(v)
+            dom_video_remove_autoplay(v)
+        }
+    }
+    s.ready = true
+}
+
+pub fn chapters_fonts(mut _s: ChaptersState, _ctx: Ctx) {}
+
+pub fn chapters_tick(mut s: ChaptersState, ctx: Ctx) needs { Js } {
+    let now = ctx.now
+    let ih = ctx.inner_h
+
+    if s.pill_video != 0u32 {
+        let top = dom_rect_top(s.pill_video)
+        let h = dom_rect_h(s.pill_video)
+        s.pill_seen = top < ih + 80.0 && top + h > -80.0
+    }
+    if s.film_video != 0u32 {
+        let top = dom_rect_top(s.film_video)
+        let h = dom_rect_h(s.film_video)
+        s.film_seen = top < ih + 80.0 && top + h > -80.0
+    }
+
+    if s.pill_video != 0u32 && s.pill_at >= 0i64 && s.pill_seen {
+        let t = dom_video_time(s.pill_video)
+        if !dom_video_paused(s.pill_video) {
+            let i = oriel.core.state_index(t)
+            if i.to_i64() != s.pill_at {
+                show_pill(mut s, i)
+            }
+        }
+        let at = s.pill_at.to_u64()
+        if at < oriel.core.STATES.len() {
+            let from = oriel.core.STATES[at].at
+            let to = if at + 1u64 < oriel.core.STATES.len() { oriel.core.STATES[at + 1u64].at } else { oriel.core.STATES_END }
+            let pct = oriel.core.progress_pct(t, from, to)
+            let btns = dom_query_all_in(s.pill_list, "button")
+            if at < dom_list_len(btns).to_u64() {
+                let b = dom_list_get(btns, at.to_u32())
+                let nm = dom_query_in(b, ".nm")
+                if nm != 0u32 {
+                    dom_style(nm, "--p", "${pct}%")
+                }
+            }
+        }
+    }
+
+    if s.film_video != 0u32 && s.film_at >= 0i64 && s.film_seen {
+        let t = dom_video_time(s.film_video)
+        if !dom_video_paused(s.film_video) {
+            let i = oriel.core.moment_index(t)
+            if i.to_i64() != s.film_at {
+                show_film(mut s, i)
+            }
+        }
+        let at = s.film_at.to_u64()
+        if at < oriel.core.MOMENTS.len() {
+            let from = oriel.core.MOMENTS[at].at
+            let to = if at + 1u64 < oriel.core.MOMENTS.len() { oriel.core.MOMENTS[at + 1u64].at } else { oriel.core.MOMENTS_END }
+            let pct = oriel.core.progress_pct(t, from, to)
+            let btns = dom_query_all_in(s.film_list, "button")
+            if at < dom_list_len(btns).to_u64() {
+                let b = dom_list_get(btns, at.to_u32())
+                let nm = dom_query_in(b, ".nm")
+                if nm != 0u32 {
+                    dom_style(nm, "--p", "${pct}%")
+                }
+            }
+        }
+    }
+
+    if s.nav_links != 0u32 && now - s.last_nav > 150.0 {
+        s.last_nav = now
+        update_nav(mut s, ctx)
+    }
+
+    if now - s.last_ambient > 110.0 {
+        s.last_ambient = now
+        for a in mut s.ambients {
+            let top = dom_rect_top(a.box)
+            let h = dom_rect_h(a.box)
+            let seen = top < ih + 120.0 && top + h > -120.0
+            a.seen = seen
+            if seen && now - a.last > 110.0 {
+                if !dom_video_paused(a.video) {
+                    if dom_video_ready(a.video) {
+                        let vw = dom_video_w(a.video).to_f64()
+                        let vh = dom_video_h(a.video).to_f64()
+                        if vw > 0.0 && vh > 0.0 {
+                            dom_c2d_draw_image(a.ctx, a.video, 0.0, 0.0, vw, vh, 0.0, 0.0, 32.0, 18.0)
+                        }
+                    } else if dom_img_ready(a.poster) {
+                        let pw = dom_img_w(a.poster).to_f64()
+                        let ph = dom_img_h(a.poster).to_f64()
+                        if pw > 0.0 && ph > 0.0 {
+                            dom_c2d_draw_image(a.ctx, a.poster, 0.0, 0.0, pw, ph, 0.0, 0.0, 32.0, 18.0)
+                        }
+                    }
+                    a.last = now
+                } else if a.last == 0.0 && dom_img_ready(a.poster) {
+                    let pw = dom_img_w(a.poster).to_f64()
+                    let ph = dom_img_h(a.poster).to_f64()
+                    if pw > 0.0 && ph > 0.0 {
+                        dom_c2d_draw_image(a.ctx, a.poster, 0.0, 0.0, pw, ph, 0.0, 0.0, 32.0, 18.0)
+                        a.last = now
+                    }
+                }
+            }
+        }
+    }
+
+    if now - s.last_films > 120.0 {
+        s.last_films = now
+        let calm = ctx.calm
+        for i in 0..s.films.len() {
+            let v = s.films[i]
+            if dom_matches(v, "#race video") { continue }
+            if calm {
+                dom_video_pause(v)
+                dom_video_remove_autoplay(v)
+            } else if s.state_hash && v == s.pill_video {
+                // held still by #state-...
+            } else {
+                let top = dom_rect_top(v)
+                let h = dom_rect_h(v)
+                let visible = top + h > -40.0 && top < ih + 40.0
+                if visible {
+                    if dom_video_paused(v) { dom_video_play(v) }
+                } else {
+                    if !dom_video_paused(v) { dom_video_pause(v) }
+                }
+            }
+        }
+    }
+}
+
+pub fn chapters_event(mut s: ChaptersState, ctx: Ctx, cb: u32, _el: u32, target: u32, a: f64, _b: f64, _c: f64) -> u32 needs { Js } {
+    if cb == CB_NOW_CLICK {
+        if s.pill_video != 0u32 {
+            let idx = parse_index(target)
+            if idx >= 0i64 {
+                let i = idx.to_u64()
+                if i < oriel.core.STATES.len() {
+                    dom_video_seek(s.pill_video, oriel.core.STATES[i].at + 0.04)
+                    show_pill(mut s, i)
+                    if !ctx.calm { dom_video_play(s.pill_video) }
+                }
+            }
+        }
+    } else if cb == CB_NOW_OVER {
+        if a == 0.0 && s.pill_say != 0u32 {
+            let idx = parse_index(target)
+            if idx >= 0i64 {
+                let i = idx.to_u64()
+                if i < oriel.core.STATES.len() {
+                    s.pill_hover = idx
+                    dom_html(s.pill_say, oriel.core.STATES[i].say)
+                }
+            }
+        }
+    } else if cb == CB_NOW_LEAVE {
+        s.pill_hover = -1i64
+        if s.pill_say != 0u32 && s.pill_at >= 0i64 {
+            let at = s.pill_at.to_u64()
+            if at < oriel.core.STATES.len() {
+                dom_html(s.pill_say, oriel.core.STATES[at].say)
+            }
+        }
+    } else if cb == CB_PILL_TIME || cb == CB_PILL_SEEK {
+        if s.pill_video != 0u32 {
+            let t = dom_video_time(s.pill_video)
+            show_pill(mut s, oriel.core.state_index(t))
+        }
+    } else if cb == CB_MOMENT_CLICK {
+        if s.film_video != 0u32 {
+            let idx = parse_index(target)
+            if idx >= 0i64 {
+                let i = idx.to_u64()
+                if i < oriel.core.MOMENTS.len() {
+                    dom_video_seek(s.film_video, oriel.core.MOMENTS[i].at + 0.04)
+                    show_film(mut s, i)
+                    if !ctx.calm { dom_video_play(s.film_video) }
+                }
+            }
+        }
+    } else if cb == CB_MOMENT_OVER {
+        let idx = parse_index(target)
+        if idx >= 0i64 { s.film_hover = idx }
+    } else if cb == CB_MOMENT_LEAVE {
+        s.film_hover = -1i64
+    } else if cb == CB_FILM_TIME || cb == CB_FILM_SEEK {
+        if s.film_video != 0u32 {
+            let t = dom_video_time(s.film_video)
+            show_film(mut s, oriel.core.moment_index(t))
+        }
+    } else if cb == CB_WATCH {
+        if s.film_video != 0u32 {
+            dom_video_seek(s.film_video, 0.0)
+            if !ctx.calm { dom_video_play(s.film_video) }
+        }
+    }
+    0u32
+}
+
+pub fn chapters_scroll(mut s: ChaptersState, ctx: Ctx) needs { Js } {
+    if s.nav_links != 0u32 {
+        update_nav(mut s, ctx)
+        s.last_nav = ctx.now
+    }
+}
+
+pub fn chapters_resize(mut s: ChaptersState, _ctx: Ctx) {
+    s.last_nav = -1000.0
+    s.last_ambient = -1000.0
+    s.last_films = -1000.0
+}

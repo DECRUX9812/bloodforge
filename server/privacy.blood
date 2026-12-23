@@ -1,0 +1,102 @@
+/// The privacy page, rendered by the Blood server.
+namespace oriel
+
+pub fn render_privacy() -> str {
+    PRIVACY_HTML.clone()
+}
+
+const PRIVACY_HTML: str = r###"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · Oriel</title>
+<meta name="description" content="What Oriel sends online, what stays on your PC, and how buying it through Polar works.">
+<link rel="canonical" href="https://tryoriel.app/privacy/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oriel">
+<meta property="og:url" content="https://tryoriel.app/privacy/">
+<meta property="og:title" content="Privacy · Oriel">
+<meta property="og:description" content="What Oriel sends online, what stays on your PC, and how buying it through Polar works.">
+<meta property="og:image" content="https://tryoriel.app/media/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@tryoriel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&text=oriel&display=swap">
+<!-- Oriel's privacy, in the main page's own words (its questions on what goes online and on notifications), with
+     how buying works and what this website counts. -->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000; --ink: #ededed; --ink-2: #a1a1a1; --ink-3: #6f6f6f; --edge: rgba(255, 255, 255, .09);
+    --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--font); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 8px; }
+  .wrap { width: 100%; max-width: 760px; margin-inline: auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  header { padding-block: 20px; }
+  .brand { display: inline-flex; align-items: center; gap: .17em; color: var(--ink); text-decoration: none; font: 600 22px/1 "Quicksand", var(--font); letter-spacing: -.01em; }
+  .mark { width: .907em; height: .58em; flex: none; overflow: visible; transform: translateY(.063em); }
+  main { padding-block: clamp(56px, 9vw, 112px) 72px; }
+  h1, h2 { margin: 0; font-weight: 430; letter-spacing: -.03em; text-wrap: balance; }
+  h1 { font-size: clamp(2.6rem, 1.6rem + 3vw, 3.6rem); line-height: 1.04; letter-spacing: -.04em; }
+  h2 { margin-top: 44px; font-size: 20px; line-height: 1.3; letter-spacing: -.015em; font-weight: 500; }
+  p { margin: 12px 0 0; color: var(--ink-2); max-width: 64ch; text-wrap: pretty; }
+  .lede { margin-top: 20px; font-size: 18px; color: var(--ink); }
+  .date { margin-top: 14px; font-size: 14px; color: var(--ink-3); }
+  main a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color .2s ease; }
+  main a:hover { color: var(--ink); }
+  footer { padding-bottom: 64px; color: var(--ink-3); font-size: 14px; }
+  footer .in { padding-top: 32px; border-top: 1px solid var(--edge); }
+  footer a { color: var(--ink-2); text-decoration: none; transition: color .15s ease; }
+  footer a:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mk-g" gradientUnits="userSpaceOnUse" x1="20" y1="54" x2="184" y2="158"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#bfc6cf"/><stop offset=".56" stop-color="#f7f9fb"/><stop offset=".8" stop-color="#9aa2ad"/><stop offset="1" stop-color="#e6eaef"/></linearGradient>
+    <symbol id="mark" viewBox="16 51.5 172 110"><path transform="rotate(-6 100 106)" fill="url(#mk-g)" fill-rule="evenodd" d="M16 124 C16 70 56 54 100 54 C144 54 184 70 184 124 L184 128 A26 26 0 0 1 158 154 L42 154 A26 26 0 0 1 16 128 Z M93 105 a12 17 0 1 0 24 0 a12 17 0 1 0 -24 0 Z M124.5 104 a12.5 18 0 1 0 25 0 a12.5 18 0 1 0 -25 0 Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="wrap">
+  <a class="brand" href="/" aria-label="Oriel, home"><svg class="mark"><use href="#mark"/></svg>oriel</a>
+</header>
+
+<main class="wrap">
+  <h1>Privacy</h1>
+  <p class="lede">Oriel runs on your PC. There is no account and no usage analytics. This is what does go online, and why.</p>
+  <p class="date">Updated 5 December 2026</p>
+
+  <h2>What Oriel sends online</h2>
+  <p>Only what you use: the forecast for your town from Open-Meteo, lyrics for the song that is playing from LRCLIB, the calendars you link and the widgets you turn on, and Polar, to check your license when it starts and every six hours.</p>
+
+  <h2>Your notifications</h2>
+  <p>Oriel reads them on your PC only, to show them in the pill and to find login codes in them. Nothing about them leaves your computer.</p>
+
+  <h2>Buying Oriel</h2>
+  <p>Oriel is sold through Polar, which takes the payment and sends your receipt and license key, under its own <a href="https://polar.sh/legal/checkout-buyer-terms">buyer terms</a> and <a href="https://polar.sh/legal/privacy-policy">privacy policy</a>. If you write about a purchase, use the email you bought with, so your order can be found.</p>
+
+  <h2>This website</h2>
+  <p>This site is served by a Blood server. It sets no cookies and runs no analytics; its fonts come from Google Fonts.</p>
+
+  <h2>Questions</h2>
+  <p>Email <a href="mailto:support@tryoriel.app">support@tryoriel.app</a>.</p>
+</main>
+
+<footer class="wrap">
+  <div class="in"><a href="/">Oriel for Windows 11</a> · <a href="/#faq">Questions</a></div>
+</footer>
+</body>
+</html>
+"###

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 18.5 176 176">
+  <!-- Oriel's mark (since 2026-12-04), the mochi: near-black on a light tab, near-white on a dark one. -->
+  <style>path { fill: #15171a; } @media (prefers-color-scheme: dark) { path { fill: #eef1f4; } }</style>
+  <path transform="rotate(-6 100 106)" fill-rule="evenodd" d="M16 124 C16 70 56 54 100 54 C144 54 184 70 184 124 L184 128 A26 26 0 0 1 158 154 L42 154 A26 26 0 0 1 16 128 Z M93 105 a12 17 0 1 0 24 0 a12 17 0 1 0 -24 0 Z M124.5 104 a12.5 18 0 1 0 25 0 a12.5 18 0 1 0 -25 0 Z"/>
+</svg>

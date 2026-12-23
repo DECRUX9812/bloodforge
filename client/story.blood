@@ -1,0 +1,486 @@
+/// The story: a screen of lamps that stays while the page goes by, a part of
+/// the film's opening on it each time.
+namespace oriel.client
+
+pub const CB_STORY_WHEEL: u32 = 200u32
+pub const CB_STORY_KEY: u32 = 201u32
+pub const CB_STORY_LOAD: u32 = 202u32
+
+@derive(Copy)
+struct Geo {
+    top: f64,
+    total: f64,
+    seg: f64,
+}
+
+pub struct StoryState {
+    pub live: bool = false,
+    pub sec: u32 = 0u32,
+    pub stage: u32 = 0u32,
+    pub host: u32 = 0u32,
+    pub bar: u32 = 0u32,
+    pub scenes: u32 = 0u32,
+    pub bar_lamps: u32 = 0u32,
+    pub n: u64 = 0u64,
+    pub lamps: Lamps = Lamps {},
+    pub srcs: Vec<u32> = Vec.new<u32>(),
+    pub is_video: Vec<bool> = Vec.new<bool>(),
+    pub prev: u32 = 0u32,
+    pub prev_ctx: u32 = 0u32,
+    pub prev_cols: u32 = 0u32,
+    pub prev_rows: u32 = 0u32,
+    pub cur: i64 = -1i64,
+    pub near: bool = false,
+    pub woke: bool = false,
+    pub switched: f64 = 0.0,
+    pub dirty: bool = true,
+    pub shown_at: f64 = 0.0,
+    pub came_from: i64 = 1i64,
+    pub pinned: bool = false,
+    pub last_y: f64 = 0.0,
+    pub wheel_at: f64 = -1000000000.0,
+    pub fast_until: f64 = 0.0,
+    pub hooked: bool = false,
+    pub acc: f64 = 0.0,
+    pub acc_dir: i64 = 0i64,
+    pub acc_at: f64 = 0.0,
+    pub burst_dir: i64 = 0i64,
+    pub burst_last: f64 = 0.0,
+    pub burst_gone: f64 = 0.0,
+    pub run_t: Vec<f64> = Vec.new<f64>(),
+    pub run_v: Vec<f64> = Vec.new<f64>(),
+    pub run_head: u64 = 0u64,
+}
+
+fn abs_f64(v: f64) -> f64 {
+    if v < 0.0 { -v } else { v }
+}
+
+fn abs_i64(v: i64) -> i64 {
+    if v < 0i64 { -v } else { v }
+}
+
+fn sign_f64(v: f64) -> i64 {
+    if v > 0.0 { 1i64 } else if v < 0.0 { -1i64 } else { 0i64 }
+}
+
+fn hex_val(ch: u32) -> u32 {
+    if ch >= 48u32 && ch <= 57u32 {
+        ch - 48u32
+    } else if ch >= 97u32 && ch <= 102u32 {
+        ch - 87u32
+    } else if ch >= 65u32 && ch <= 70u32 {
+        ch - 55u32
+    } else {
+        0u32
+    }
+}
+
+fn parse_hex_color(s: str) -> (f64, f64, f64) {
+    if s.len() < 7u64 || s.byte(0u64) != 35u8 {
+        return (0.0, 0.0, 0.0)
+    }
+    let r = (hex_val(s.byte(1u64).to_u32()) * 16u32 + hex_val(s.byte(2u64).to_u32())).to_f64()
+    let g = (hex_val(s.byte(3u64).to_u32()) * 16u32 + hex_val(s.byte(4u64).to_u32())).to_f64()
+    let b = (hex_val(s.byte(5u64).to_u32()) * 16u32 + hex_val(s.byte(6u64).to_u32())).to_f64()
+    (r, g, b)
+}
+
+fn geo(s: StoryState) -> Geo needs { Js } {
+    let top = dom_rect_top(s.sec) + dom_scroll_y()
+    let h = dom_rect_h(s.sec) - dom_inner_h()
+    let total = if h > 1.0 { h } else { 1.0 }
+    let n = if s.n > 0u64 { s.n.to_f64() } else { 1.0 }
+    Geo { top: top, total: total, seg: total / n }
+}
+
+fn in_story(y: f64, g: Geo) -> bool {
+    y > g.top - 2.0 && y < g.top + g.total + 2.0
+}
+
+fn held(s: StoryState, d: i64) -> bool needs { Js } {
+    d == s.came_from && dom_now() - s.shown_at < 600.0
+}
+
+fn jump(mut s: StoryState, y: f64) needs { Js } {
+    dom_scroll_behavior_auto(true)
+    dom_scroll_to(std.f64.round(y))
+    dom_scroll_behavior_auto(false)
+    s.last_y = dom_scroll_y()
+}
+
+fn go(mut s: StoryState, k: i64, d: i64) needs { Js } {
+    let g = geo(s)
+    let frac = if d > 0i64 { 0.85 } else { 0.15 }
+    jump(mut s, g.top + (k.to_f64() + frac) * g.seg)
+    on_scroll(mut s)
+}
+
+fn cell_for(s: StoryState) -> f64 needs { Js } {
+    let w = dom_client_w(s.stage)
+    let h = dom_client_h(s.stage)
+    let m = if w < h * 1.78 { w } else { h * 1.78 }
+    let r = oriel.core.round_u64(m / 100.0).to_f64()
+    oriel.core.clamp_f64(r, 8.0, 18.0)
+}
+
+fn wake(s: StoryState, k: u64) needs { Js } {
+    let v = s.srcs[k]
+    if v == 0u32 { return }
+    if s.is_video[k] {
+        if dom_attr_str(v, "src").is_empty() {
+            dom_video_src(v, dom_attr_str(v, "data-src"))
+        }
+    } else {
+        dom_img_src(v, dom_attr_str(v, "data-src"))
+    }
+}
+
+fn wake_all(mut s: StoryState) needs { Js } {
+    if s.woke { return }
+    s.woke = true
+    for k in 0..s.n {
+        let v = s.srcs[k]
+        if v == 0u32 { continue }
+        if s.is_video[k] {
+            if dom_attr_str(v, "src").is_empty() {
+                dom_video_src(v, dom_attr_str(v, "data-src"))
+            }
+        } else {
+            dom_on(v, "load", CB_STORY_LOAD)
+            dom_img_src(v, dom_attr_str(v, "data-src"))
+        }
+    }
+}
+
+fn activate(mut s: StoryState, i: i64) needs { Js } {
+    if i == s.cur { return }
+    if i < 0i64 || i >= s.n.to_i64() { return }
+    let now = dom_now()
+    if s.cur >= 0i64 && s.lamps.cols > 0u32 {
+        let cols = s.lamps.cols
+        let rows = s.lamps.rows
+        dom_c2d_size(s.prev_ctx, cols, rows)
+        dom_c2d_draw_image(s.prev_ctx, s.lamps.led, 0.0, 0.0, cols.to_f64(), rows.to_f64(), 0.0, 0.0, cols.to_f64(), rows.to_f64())
+        s.prev_cols = cols
+        s.prev_rows = rows
+        s.switched = now
+    }
+    let old = s.cur
+    s.cur = i
+    s.shown_at = now
+    s.came_from = if i > old { 1i64 } else { -1i64 }
+    for k in 0..s.n {
+        let sc = dom_list_get(s.scenes, k.to_u32())
+        dom_class_toggle(sc, "on", k.to_i64() == i)
+    }
+    let bl = dom_list_len(s.bar_lamps)
+    for k in 0..bl.to_u64() {
+        let lamp = dom_list_get(s.bar_lamps, k.to_u32())
+        dom_class_toggle(lamp, "on", k.to_i64() == i)
+    }
+    for k in 0..s.n {
+        if s.is_video[k] {
+            let v = s.srcs[k]
+            if v != 0u32 {
+                if k.to_i64() == i && s.near && !dom_calm() {
+                    wake(s, k)
+                    dom_video_play(v)
+                } else {
+                    dom_video_pause(v)
+                }
+            }
+        }
+    }
+    let sc = dom_list_get(s.scenes, i.to_u32())
+    let shade_s = dom_attr_str(sc, "data-shade")
+    let shade = std.num.parse_f64(shade_s) ?? 0.0
+    dom_style(s.host, "--gain", oriel.core.fmt2(1.12 - shade))
+    if old < 0i64 { s.switched = 0.0 }
+    s.dirty = true
+}
+
+fn on_scroll(mut s: StoryState) needs { Js } {
+    if !s.live || s.n == 0u64 { return }
+    let now = dom_now()
+    let y = dom_scroll_y()
+    let g = geo(s)
+    let n = s.n.to_i64()
+    let inner_h = dom_inner_h()
+    s.near = y > g.top - inner_h * 1.6 && y < g.top + g.total + inner_h * 1.4
+    if s.near { wake_all(mut s) }
+    let d = sign_f64(y - s.last_y)
+    s.last_y = y
+    let is_pinned = y >= g.top && y <= g.top + g.total
+    if is_pinned && !s.pinned {
+        s.shown_at = now
+        s.came_from = if d < 0i64 { -1i64 } else { 1i64 }
+    }
+    s.pinned = is_pinned
+    let frac = oriel.core.clamp_f64((y - g.top) / g.total, 0.0, 0.9999)
+    let want0 = oriel.core.floor_u64(frac * s.n.to_f64()).to_i64()
+    let want = if want0 < n - 1i64 { want0 } else { n - 1i64 }
+    if s.pinned && s.cur >= 0i64 && d != 0i64 && now - s.wheel_at < 400.0 && now > s.fast_until {
+        let back: Option<f64> = .None
+        if held(s, d) {
+            if want != s.cur {
+                back = .Some(if d > 0i64 { g.top + (s.cur + 1i64).to_f64() * g.seg - 2.0 } else { g.top + s.cur.to_f64() * g.seg + 2.0 })
+            } else if s.cur == n - 1i64 && d > 0i64 && y > g.top + (n.to_f64() - 0.5) * g.seg {
+                back = .Some(g.top + (n.to_f64() - 0.5) * g.seg)
+            } else if s.cur == 0i64 && d < 0i64 && y < g.top + 0.5 * g.seg {
+                back = .Some(g.top + 0.5 * g.seg)
+            }
+            if back.is_some() { want = s.cur }
+        } else if abs_i64(want - s.cur) > 1i64 {
+            want = s.cur + d
+            back = .Some(if d > 0i64 { g.top + want.to_f64() * g.seg + 2.0 } else { g.top + (want + 1i64).to_f64() * g.seg - 2.0 })
+        }
+        if back is .Some(by) { jump(mut s, by) }
+    }
+    activate(mut s, want)
+    if s.cur >= 0i64 && s.cur < n {
+        let ci = s.cur.to_u64()
+        if s.is_video[ci] {
+            let v = s.srcs[ci]
+            if v != 0u32 {
+                if s.near && !dom_calm() {
+                    wake(s, ci)
+                    if dom_video_paused(v) { dom_video_play(v) }
+                } else if !dom_video_paused(v) {
+                    dom_video_pause(v)
+                }
+            }
+        }
+    }
+}
+
+fn on_wheel(mut s: StoryState, a: f64, b: f64, c: f64) -> u32 needs { Js } {
+    if !s.live { return 0u32 }
+    if c != 0.0 { return 0u32 }
+    let inner_h = dom_inner_h()
+    let dy = a * (if b == 1.0 { 16.0 } else if b == 2.0 { inner_h } else { 1.0 })
+    if dy == 0.0 { return 0u32 }
+    let now = dom_now()
+    let d: i64 = if dy > 0.0 { 1i64 } else { -1i64 }
+    s.wheel_at = now
+    if d != s.burst_dir || now - s.burst_last > 150.0 {
+        s.burst_dir = d
+        s.burst_gone = 0.0
+    }
+    s.burst_last = now
+    s.burst_gone += abs_f64(dy)
+    s.run_t.push(now)
+    s.run_v.push(dy)
+    while s.run_head < s.run_t.len() && now - s.run_t[s.run_head] > 150.0 {
+        s.run_head += 1u64
+    }
+    if s.run_head > 64u64 {
+        let len = s.run_t.len()
+        let nt = s.run_t.slice(s.run_head, len)
+        let nv = s.run_v.slice(s.run_head, len)
+        s.run_t = nt
+        s.run_v = nv
+        s.run_head = 0u64
+    }
+    let run: f64 = 0.0
+    for i in s.run_head..s.run_t.len() {
+        let v = s.run_v[i]
+        if sign_f64(v) == d {
+            run += abs_f64(v)
+        }
+    }
+    if s.burst_gone > inner_h * 2.5 && (run / 150.0) * 1000.0 > inner_h * 3.0 {
+        s.fast_until = now + 250.0
+        return 0u32
+    }
+    if dom_scroll_y() != s.last_y {
+        on_scroll(mut s)
+    }
+    let y = dom_scroll_y()
+    if !in_story(y, geo(s)) { return 0u32 }
+    let next = s.cur + d
+    if next < 0i64 || next >= s.n.to_i64() {
+        if held(s, d) { return 1u32 }
+        return 0u32
+    }
+    if held(s, d) {
+        s.acc = 0.0
+        return 1u32
+    }
+    if d != s.acc_dir || now - s.acc_at > 250.0 {
+        s.acc = 0.0
+        s.acc_dir = d
+    }
+    s.acc += abs_f64(dy)
+    s.acc_at = now
+    if s.acc >= 30.0 {
+        s.acc = 0.0
+        go(mut s, next, d)
+    }
+    1u32
+}
+
+fn on_key(mut s: StoryState, a: f64, b: f64, c: f64) -> u32 needs { Js } {
+    if !s.live { return 0u32 }
+    let d: i64 = if a == 1.0 || a == 2.0 {
+        1i64
+    } else if a == 3.0 {
+        if b == 1.0 { -1i64 } else { 1i64 }
+    } else if a == 4.0 || a == 5.0 {
+        -1i64
+    } else {
+        0i64
+    }
+    if d == 0i64 { return 0u32 }
+    if !in_story(dom_scroll_y(), geo(s)) { return 0u32 }
+    let next = s.cur + d
+    if next < 0i64 || next >= s.n.to_i64() { return 0u32 }
+    if c == 1.0 && held(s, d) { return 1u32 }
+    go(mut s, next, d)
+    1u32
+}
+
+fn on_size(mut s: StoryState) needs { Js } {
+    if !s.live { return }
+    if lamps_set_cell(mut s.lamps, cell_for(s)) {
+        s.dirty = true
+    }
+    on_scroll(mut s)
+}
+
+pub fn story_init(mut s: StoryState, ctx: Ctx) needs { Js } {
+    let sec = dom_query("#story")
+    if sec == 0u32 { return }
+    let stage = dom_query_in(sec, ".stage")
+    let scenes = dom_query_all_in(sec, ".scene")
+    let scene_count = dom_list_len(scenes)
+    let host = dom_query_in(stage, ".lamps")
+    let bar = dom_query_in(stage, ".story-bar")
+    if ctx.still || host == 0u32 || scene_count == 0u32 {
+        s.live = false
+        for i in 0..scene_count.to_u64() {
+            dom_class_add(dom_list_get(scenes, i.to_u32()), "on")
+        }
+        return
+    }
+    s.live = true
+    s.sec = sec
+    s.stage = stage
+    s.host = host
+    s.bar = bar
+    s.scenes = scenes
+    s.n = scene_count.to_u64()
+    dom_class_add(sec, "live")
+    dom_style(sec, "--n", "${scene_count}")
+    let bar_html = ""
+    for _ in 0..s.n { bar_html.push("<i></i>") }
+    dom_html(bar, bar_html)
+    s.bar_lamps = dom_query_all_in(bar, "i")
+    s.lamps = lamps_new(host)
+    s.srcs.clear()
+    s.is_video.clear()
+    for i in 0..s.n {
+        let sc = dom_list_get(scenes, i.to_u32())
+        let u = dom_attr_str(sc, "data-src")
+        if u.is_empty() {
+            s.srcs.push(0u32)
+            s.is_video.push(false)
+        } else if u.ends_with(".mp4") {
+            let v = dom_create_video("")
+            dom_attr(v, "data-src", u)
+            s.srcs.push(v)
+            s.is_video.push(true)
+        } else {
+            let im = dom_create_img("")
+            dom_attr(im, "loading", "eager")
+            dom_attr(im, "data-src", u)
+            s.srcs.push(im)
+            s.is_video.push(false)
+        }
+    }
+    dom_on_window("wheel", CB_STORY_WHEEL)
+    dom_on_window("keydown", CB_STORY_KEY)
+    s.cur = -1i64
+    s.near = false
+    s.woke = false
+    s.switched = 0.0
+    s.dirty = true
+    s.shown_at = 0.0
+    s.came_from = 1i64
+    s.pinned = false
+    s.last_y = dom_scroll_y()
+    s.wheel_at = -1000000000.0
+    s.fast_until = 0.0
+    s.hooked = false
+    s.acc = 0.0
+    s.acc_dir = 0i64
+    s.acc_at = 0.0
+    s.burst_dir = 0i64
+    s.burst_last = 0.0
+    s.burst_gone = 0.0
+    s.run_t.clear()
+    s.run_v.clear()
+    s.run_head = 0u64
+    s.prev_cols = 0u32
+    s.prev_rows = 0u32
+    s.prev = dom_create_canvas("")
+    s.prev_ctx = dom_c2d(s.prev, true)
+    on_size(mut s)
+}
+
+pub fn story_fonts(mut _s: StoryState, _ctx: Ctx) needs { Js } {
+    dot_words()
+}
+
+pub fn story_tick(mut s: StoryState, ctx: Ctx) needs { Js } {
+    if !s.live || !s.near || dom_hidden() || s.cur < 0i64 { return }
+    let ci = s.cur.to_u64()
+    if ci >= s.n { return }
+    let is_vid = s.is_video[ci]
+    let src = s.srcs[ci]
+    let scanning = s.switched != 0.0 && ctx.now - s.switched < 340.0
+    if !scanning && !s.dirty && !is_vid { return }
+    let sc = dom_list_get(s.scenes, ci.to_u32())
+    let ground = dom_attr_str(sc, "data-ground")
+    if !ground.is_empty() {
+        let (r, g, b) = parse_hex_color(ground)
+        lamps_fill(s.lamps, r, g, b, 1.0)
+    } else if src != 0u32 && lamps_ready(src, is_vid) {
+        let (w, h) = lamps_size(src, is_vid)
+        lamps_cover(s.lamps, src, w, h)
+    } else {
+        lamps_fill(s.lamps, 0.0, 0.0, 0.0, 1.0)
+    }
+    if scanning && s.prev_cols == s.lamps.cols && s.prev_rows == s.lamps.rows {
+        let cols = s.lamps.cols
+        let rows = s.lamps.rows
+        let k = oriel.core.floor_u64(rows.to_f64() * ((ctx.now - s.switched) / 340.0))
+        if k < rows.to_u64() {
+            let kf = k.to_f64()
+            let rem = (rows.to_u64() - k).to_f64()
+            dom_c2d_draw_image(s.lamps.g, s.prev, 0.0, kf, cols.to_f64(), rem, 0.0, kf, cols.to_f64(), rem)
+        }
+        dom_c2d_fill(s.lamps.g, 255.0, 255.0, 255.0, 0.5)
+        dom_c2d_fill_rect(s.lamps.g, 0.0, k.to_f64(), cols.to_f64(), 1.0)
+    }
+    lamps_flush(s.lamps)
+    s.dirty = scanning
+}
+
+pub fn story_event(mut s: StoryState, _ctx: Ctx, cb: u32, _el: u32, _target: u32, a: f64, b: f64, c: f64) -> u32 needs { Js } {
+    if cb == CB_STORY_WHEEL { return on_wheel(mut s, a, b, c) }
+    if cb == CB_STORY_KEY { return on_key(mut s, a, b, c) }
+    if cb == CB_STORY_LOAD {
+        s.dirty = true
+        return 0u32
+    }
+    0u32
+}
+
+pub fn story_scroll(mut s: StoryState, _ctx: Ctx) needs { Js } {
+    on_scroll(mut s)
+}
+
+pub fn story_resize(mut s: StoryState, _ctx: Ctx) needs { Js } {
+    on_size(mut s)
+}

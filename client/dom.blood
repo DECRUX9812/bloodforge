@@ -1,0 +1,175 @@
+/// Convenience wrappers over the raw `Js` bridge. Each function is needs-free:
+/// it provides the extern `Js` service locally, so page modules call `dom.*`
+/// without threading `needs { Js }` through every helper.
+namespace oriel.client
+
+// ---- DOM ----
+pub fn dom_query(sel: str) -> u32 needs { Js } { provide { Js } { Js.js_query(sel) } }
+pub fn dom_query_all(sel: str) -> u32 needs { Js } { provide { Js } { Js.js_query_all(sel) } }
+pub fn dom_query_in(root: u32, sel: str) -> u32 needs { Js } { provide { Js } { Js.js_query_in(root, sel) } }
+pub fn dom_query_all_in(root: u32, sel: str) -> u32 needs { Js } { provide { Js } { Js.js_query_all_in(root, sel) } }
+pub fn dom_list_len(list: u32) -> u32 needs { Js } { provide { Js } { Js.js_list_len(list) } }
+pub fn dom_list_get(list: u32, i: u32) -> u32 needs { Js } { provide { Js } { Js.js_list_get(list, i) } }
+pub fn dom_create(class_name: str) -> u32 needs { Js } { provide { Js } { Js.js_create(class_name) } }
+pub fn dom_create_canvas(class_name: str) -> u32 needs { Js } { provide { Js } { Js.js_create_canvas(class_name) } }
+pub fn dom_create_img(class_name: str) -> u32 needs { Js } { provide { Js } { Js.js_create_img(class_name) } }
+pub fn dom_create_video(class_name: str) -> u32 needs { Js } { provide { Js } { Js.js_create_video(class_name) } }
+pub fn dom_reflow(el: u32) needs { Js } { provide { Js } { Js.js_reflow(el) } }
+pub fn dom_attr_remove(el: u32, name: str) needs { Js } { provide { Js } { Js.js_attr_remove(el, name) } }
+pub fn dom_append(parent: u32, child: u32) needs { Js } { provide { Js } { Js.js_append(parent, child) } }
+pub fn dom_insert_after(ref_el: u32, new_el: u32) needs { Js } { provide { Js } { Js.js_insert_after(ref_el, new_el) } }
+pub fn dom_remove(el: u32) needs { Js } { provide { Js } { Js.js_remove(el) } }
+pub fn dom_text(el: u32, s: str) needs { Js } { provide { Js } { Js.js_text(el, s) } }
+pub fn dom_html(el: u32, s: str) needs { Js } { provide { Js } { Js.js_html(el, s) } }
+pub fn dom_class_add(el: u32, c: str) needs { Js } { provide { Js } { Js.js_class_add(el, c) } }
+pub fn dom_class_remove(el: u32, c: str) needs { Js } { provide { Js } { Js.js_class_remove(el, c) } }
+pub fn dom_class_toggle(el: u32, c: str, on: bool) needs { Js } { provide { Js } { Js.js_class_toggle(el, c, on) } }
+pub fn dom_class_has(el: u32, c: str) -> bool needs { Js } { provide { Js } { Js.js_class_has(el, c) } }
+pub fn dom_attr(el: u32, name: str, val: str) needs { Js } { provide { Js } { Js.js_attr(el, name, val) } }
+pub fn dom_attr_get(el: u32, name: str, mut out: [u8]) -> u32 needs { Js } { provide { Js } { Js.js_attr_get(el, name, mut out) } }
+pub fn dom_style(el: u32, prop: str, val: str) needs { Js } { provide { Js } { Js.js_style(el, prop, val) } }
+pub fn dom_style_remove(el: u32, prop: str) needs { Js } { provide { Js } { Js.js_style_remove(el, prop) } }
+pub fn dom_on(el: u32, event: str, cb: u32) needs { Js } { provide { Js } { Js.js_on(el, event, cb) } }
+pub fn dom_on_delegate(el: u32, event: str, selector: str, cb: u32) needs { Js } { provide { Js } { Js.js_on_delegate(el, event, selector, cb) } }
+pub fn dom_on_window(event: str, cb: u32) needs { Js } { provide { Js } { Js.js_on_window(event, cb) } }
+pub fn dom_on_document(event: str, cb: u32) needs { Js } { provide { Js } { Js.js_on_document(event, cb) } }
+pub fn dom_timeout(cb: u32, ms: f64) needs { Js } { provide { Js } { Js.js_timeout(cb, ms) } }
+pub fn dom_focus(el: u32) needs { Js } { provide { Js } { Js.js_focus(el) } }
+pub fn dom_matches(el: u32, sel: str) -> bool needs { Js } { provide { Js } { Js.js_matches(el, sel) } }
+pub fn dom_tag(el: u32, mut out: [u8]) -> u32 needs { Js } { provide { Js } { Js.js_tag(el, mut out) } }
+pub fn dom_scroll_to(y: f64) needs { Js } { provide { Js } { Js.js_scroll_to(y) } }
+pub fn dom_scroll_y() -> f64 needs { Js } { provide { Js } { Js.js_scroll_y() } }
+pub fn dom_scroll_h() -> f64 needs { Js } { provide { Js } { Js.js_scroll_h() } }
+pub fn dom_inner_w() -> f64 needs { Js } { provide { Js } { Js.js_inner_w() } }
+pub fn dom_inner_h() -> f64 needs { Js } { provide { Js } { Js.js_inner_h() } }
+pub fn dom_rect_top(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_rect_top(el) } }
+pub fn dom_rect_left(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_rect_left(el) } }
+pub fn dom_rect_w(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_rect_w(el) } }
+pub fn dom_rect_h(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_rect_h(el) } }
+pub fn dom_client_w(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_client_w(el) } }
+pub fn dom_client_h(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_client_h(el) } }
+pub fn dom_offset_w(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_offset_w(el) } }
+pub fn dom_offset_h(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_offset_h(el) } }
+pub fn dom_dpr() -> f64 needs { Js } { provide { Js } { Js.js_dpr() } }
+pub fn dom_now() -> f64 needs { Js } { provide { Js } { Js.js_now() } }
+pub fn dom_calm() -> bool needs { Js } { provide { Js } { Js.js_calm() } }
+pub fn dom_hidden() -> bool needs { Js } { provide { Js } { Js.js_hidden() } }
+pub fn dom_pointer_fine() -> bool needs { Js } { provide { Js } { Js.js_pointer_fine() } }
+pub fn dom_hash_get(mut out: [u8]) -> u32 needs { Js } { provide { Js } { Js.js_hash_get(mut out) } }
+pub fn dom_query_get(mut out: [u8]) -> u32 needs { Js } { provide { Js } { Js.js_query_get(mut out) } }
+pub fn dom_replace_hash(h: str) needs { Js } { provide { Js } { Js.js_replace_hash(h) } }
+pub fn dom_scroll_behavior_auto(on: bool) needs { Js } { provide { Js } { Js.js_scroll_behavior_auto(on) } }
+pub fn dom_doc_class_add(c: str) needs { Js } { provide { Js } { Js.js_doc_class_add(c) } }
+pub fn dom_log(s: str) needs { Js } { provide { Js } { Js.js_log(s) } }
+pub fn dom_console_error(s: str) needs { Js } { provide { Js } { Js.js_console_error(s) } }
+
+// ---- string-returning helpers ----
+fn bytes_to_str(bytes: [u8]) -> str {
+    try { std.text.from_utf8_slice(bytes)? } catch { std.Malformed { .. } => "" }
+}
+
+pub fn dom_hash_str() -> str needs { Js } {
+    let buf: [u8; 512] = [0u8; 512]
+    let n = provide { Js } { Js.js_hash_get(mut buf) }
+    bytes_to_str(buf[0..n.to_u64()])
+}
+
+pub fn dom_hash_has(pat: str) -> bool needs { Js } {
+    dom_hash_str().contains(pat)
+}
+
+pub fn dom_query_str() -> str needs { Js } {
+    let buf: [u8; 512] = [0u8; 512]
+    let n = provide { Js } { Js.js_query_get(mut buf) }
+    bytes_to_str(buf[0..n.to_u64()])
+}
+
+/// Whether the query string contains `key=val` as one of its `&`-separated pairs.
+pub fn dom_query_has(key: str, val: str) -> bool needs { Js } {
+    let q = dom_query_str()
+    let want = "${key}=${val}"
+    for part in q.split("&") {
+        if part == want { return true }
+    }
+    false
+}
+
+pub fn dom_attr_str(el: u32, name: str) -> str needs { Js } {
+    let buf: [u8; 512] = [0u8; 512]
+    let n = provide { Js } { Js.js_attr_get(el, name, mut buf) }
+    bytes_to_str(buf[0..n.to_u64()])
+}
+
+pub fn dom_tag_str(el: u32) -> str needs { Js } {
+    let buf: [u8; 32] = [0u8; 32]
+    let n = provide { Js } { Js.js_tag(el, mut buf) }
+    bytes_to_str(buf[0..n.to_u64()])
+}
+
+/// Sets a CSS property to a numeric value with a `px` suffix.
+pub fn dom_style_px(el: u32, prop: str, v: f64) needs { Js } {
+    dom_style(el, prop, "${v}px")
+}
+
+/// Sets a CSS custom property (e.g. `--p`) to a string value.
+pub fn dom_style_var(el: u32, prop: str, v: str) needs { Js } {
+    dom_style(el, prop, v)
+}
+
+// ---- video / image ----
+pub fn dom_video_time(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_video_time(el) } }
+pub fn dom_video_duration(el: u32) -> f64 needs { Js } { provide { Js } { Js.js_video_duration(el) } }
+pub fn dom_video_paused(el: u32) -> bool needs { Js } { provide { Js } { Js.js_video_paused(el) } }
+pub fn dom_video_play(el: u32) needs { Js } { provide { Js } { Js.js_video_play(el) } }
+pub fn dom_video_pause(el: u32) needs { Js } { provide { Js } { Js.js_video_pause(el) } }
+pub fn dom_video_seek(el: u32, t: f64) needs { Js } { provide { Js } { Js.js_video_seek(el, t) } }
+pub fn dom_video_src(el: u32, src: str) needs { Js } { provide { Js } { Js.js_video_src(el, src) } }
+pub fn dom_video_ready(el: u32) -> bool needs { Js } { provide { Js } { Js.js_video_ready(el) } }
+pub fn dom_video_w(el: u32) -> u32 needs { Js } { provide { Js } { Js.js_video_w(el) } }
+pub fn dom_video_h(el: u32) -> u32 needs { Js } { provide { Js } { Js.js_video_h(el) } }
+pub fn dom_video_remove_autoplay(el: u32) needs { Js } { provide { Js } { Js.js_video_remove_autoplay(el) } }
+pub fn dom_img_ready(el: u32) -> bool needs { Js } { provide { Js } { Js.js_img_ready(el) } }
+pub fn dom_img_w(el: u32) -> u32 needs { Js } { provide { Js } { Js.js_img_w(el) } }
+pub fn dom_img_h(el: u32) -> u32 needs { Js } { provide { Js } { Js.js_img_h(el) } }
+pub fn dom_img_src(el: u32, src: str) needs { Js } { provide { Js } { Js.js_img_src(el, src) } }
+
+// ---- canvas 2d ----
+pub fn dom_c2d(canvas_el: u32, alpha: bool) -> u32 needs { Js } { provide { Js } { Js.js_c2d(canvas_el, alpha) } }
+pub fn dom_c2d_size(ctx: u32, w: u32, h: u32) needs { Js } { provide { Js } { Js.js_c2d_size(ctx, w, h) } }
+pub fn dom_c2d_css_size(ctx: u32, w: f64, h: f64) needs { Js } { provide { Js } { Js.js_c2d_css_size(ctx, w, h) } }
+pub fn dom_c2d_fill(ctx: u32, r: f64, g: f64, b: f64, a: f64) needs { Js } { provide { Js } { Js.js_c2d_fill(ctx, r, g, b, a) } }
+pub fn dom_c2d_fill_rect(ctx: u32, x: f64, y: f64, w: f64, h: f64) needs { Js } { provide { Js } { Js.js_c2d_fill_rect(ctx, x, y, w, h) } }
+pub fn dom_c2d_clear_rect(ctx: u32, x: f64, y: f64, w: f64, h: f64) needs { Js } { provide { Js } { Js.js_c2d_clear_rect(ctx, x, y, w, h) } }
+pub fn dom_c2d_global_alpha(ctx: u32, a: f64) needs { Js } { provide { Js } { Js.js_c2d_global_alpha(ctx, a) } }
+pub fn dom_c2d_draw_image(ctx: u32, src_el: u32, sx: f64, sy: f64, sw: f64, sh: f64, dx: f64, dy: f64, dw: f64, dh: f64) needs { Js } { provide { Js } { Js.js_c2d_draw_image(ctx, src_el, sx, sy, sw, sh, dx, dy, dw, dh) } }
+pub fn dom_c2d_smoothing(ctx: u32, on: bool, high: bool) needs { Js } { provide { Js } { Js.js_c2d_smoothing(ctx, on, high) } }
+pub fn dom_c2d_font(ctx: u32, font: str) needs { Js } { provide { Js } { Js.js_c2d_font(ctx, font) } }
+pub fn dom_c2d_fill_text(ctx: u32, text: str, x: f64, y: f64) needs { Js } { provide { Js } { Js.js_c2d_fill_text(ctx, text, x, y) } }
+pub fn dom_c2d_stroke_text(ctx: u32, text: str, x: f64, y: f64) needs { Js } { provide { Js } { Js.js_c2d_stroke_text(ctx, text, x, y) } }
+pub fn dom_c2d_line_width(ctx: u32, w: f64) needs { Js } { provide { Js } { Js.js_c2d_line_width(ctx, w) } }
+pub fn dom_c2d_line_join(ctx: u32, round: bool) needs { Js } { provide { Js } { Js.js_c2d_line_join(ctx, round) } }
+pub fn dom_c2d_measure(ctx: u32, text: str, mut out: [f64]) needs { Js } { provide { Js } { Js.js_c2d_measure(ctx, text, mut out) } }
+pub fn dom_c2d_get_alpha(ctx: u32, x: u32, y: u32, w: u32, h: u32, mut out: [u8]) needs { Js } { provide { Js } { Js.js_c2d_get_alpha(ctx, x, y, w, h, mut out) } }
+pub fn dom_c2d_put_image_data(ctx: u32, x: u32, y: u32, w: u32, h: u32, data: [u8]) needs { Js } { provide { Js } { Js.js_c2d_put_image_data(ctx, x, y, w, h, data) } }
+
+// ---- webgl ----
+pub fn dom_gl(canvas_el: u32) -> u32 needs { Js } { provide { Js } { Js.js_gl(canvas_el) } }
+pub fn dom_gl_shader(ctx: u32, kind: u32, src: str) -> u32 needs { Js } { provide { Js } { Js.js_gl_shader(ctx, kind, src) } }
+pub fn dom_gl_program(ctx: u32, vs: u32, fs: u32) -> u32 needs { Js } { provide { Js } { Js.js_gl_program(ctx, vs, fs) } }
+pub fn dom_gl_use(ctx: u32, prog: u32) needs { Js } { provide { Js } { Js.js_gl_use(ctx, prog) } }
+pub fn dom_gl_buffer(ctx: u32) needs { Js } { provide { Js } { Js.js_gl_buffer(ctx) } }
+pub fn dom_gl_attrib(ctx: u32, prog: u32, name: str) -> i32 needs { Js } { provide { Js } { Js.js_gl_attrib(ctx, prog, name) } }
+pub fn dom_gl_uniform(ctx: u32, prog: u32, name: str) -> i32 needs { Js } { provide { Js } { Js.js_gl_uniform(ctx, prog, name) } }
+pub fn dom_gl_u1(ctx: u32, loc: i32, a: f64) needs { Js } { provide { Js } { Js.js_gl_u1(ctx, loc, a) } }
+pub fn dom_gl_u2(ctx: u32, loc: i32, a: f64, b: f64) needs { Js } { provide { Js } { Js.js_gl_u2(ctx, loc, a, b) } }
+pub fn dom_gl_u3(ctx: u32, loc: i32, a: f64, b: f64, c: f64) needs { Js } { provide { Js } { Js.js_gl_u3(ctx, loc, a, b, c) } }
+pub fn dom_gl_viewport(ctx: u32, w: u32, h: u32) needs { Js } { provide { Js } { Js.js_gl_viewport(ctx, w, h) } }
+pub fn dom_gl_scissor(ctx: u32, x: i32, y: i32, w: i32, h: i32) needs { Js } { provide { Js } { Js.js_gl_scissor(ctx, x, y, w, h) } }
+pub fn dom_gl_clear(ctx: u32, r: f64, g: f64, b: f64, a: f64) needs { Js } { provide { Js } { Js.js_gl_clear(ctx, r, g, b, a) } }
+pub fn dom_gl_enable_scissor(ctx: u32) needs { Js } { provide { Js } { Js.js_gl_enable_scissor(ctx) } }
+pub fn dom_gl_draw(ctx: u32) needs { Js } { provide { Js } { Js.js_gl_draw(ctx) } }
+pub fn dom_gl_canvas_size(ctx: u32, w: u32, h: u32) needs { Js } { provide { Js } { Js.js_gl_canvas_size(ctx, w, h) } }
+pub fn dom_gl_css_size(ctx: u32, w: f64, h: f64) needs { Js } { provide { Js } { Js.js_gl_css_size(ctx, w, h) } }
+pub fn dom_gl_client_w(ctx: u32) -> f64 needs { Js } { provide { Js } { Js.js_gl_client_w(ctx) } }
+pub fn dom_gl_client_h(ctx: u32) -> f64 needs { Js } { provide { Js } { Js.js_gl_client_h(ctx) } }
+pub fn dom_gl_ok(ctx: u32, prog: u32) -> bool needs { Js } { provide { Js } { Js.js_gl_ok(ctx, prog) } }

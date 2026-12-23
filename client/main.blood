@@ -1,0 +1,168 @@
+/// Blood client entry points called by `web/host.js`.
+/// State lives in a `std.hot` box so every export can take it, mutate it and
+/// put it back without globals.
+namespace oriel.client
+
+@derive(Copy)
+pub struct Ctx {
+    pub calm: bool = false,
+    pub still: bool = false,
+    pub now: f64 = 0.0,
+    pub scroll_y: f64 = 0.0,
+    pub inner_h: f64 = 0.0,
+    pub inner_w: f64 = 0.0,
+    pub dpr: f64 = 1.0,
+}
+
+pub struct State {
+    pub calm: bool = false,
+    pub still: bool = false,
+    pub fonts: bool = false,
+    pub now: f64 = 0.0,
+    pub scroll_y: f64 = 0.0,
+    pub inner_h: f64 = 0.0,
+    pub inner_w: f64 = 0.0,
+    pub dpr: f64 = 1.0,
+    pub widgets: WidgetsState = WidgetsState {},
+    pub chapters: ChaptersState = ChaptersState {},
+    pub story: StoryState = StoryState {},
+    pub cards: CardsState = CardsState {},
+    pub race: RaceState = RaceState {},
+    pub hero: HeroState = HeroState {},
+    pub metal: MetalState = MetalState {},
+    pub misc: MiscState = MiscState {},
+}
+
+fn ctx_of(s: State) -> Ctx {
+    Ctx {
+        calm: s.calm,
+        still: s.still,
+        now: s.now,
+        scroll_y: s.scroll_y,
+        inner_h: s.inner_h,
+        inner_w: s.inner_w,
+        dpr: s.dpr,
+    }
+}
+
+@export("oriel_init")
+pub fn oriel_init() -> u64 {
+    provide { Js } {
+    let s = State {}
+    s.calm = dom_calm()
+    s.still = dom_hash_has("still")
+    s.now = dom_now()
+    s.scroll_y = dom_scroll_y()
+    s.inner_h = dom_inner_h()
+    s.inner_w = dom_inner_w()
+    s.dpr = dom_dpr()
+    if s.still { dom_doc_class_add("still") }
+    let c = ctx_of(s)
+    widgets_init(mut s.widgets, c)
+    chapters_init(mut s.chapters, c)
+    story_init(mut s.story, c)
+    cards_init(mut s.cards, c)
+    race_init(mut s.race, c)
+    hero_init(mut s.hero, c)
+    metal_init(mut s.metal, c)
+    misc_init(mut s.misc, c)
+    std.hot.box_new<State>(move s)
+    }
+}
+
+@export("oriel_fonts_ready")
+pub fn oriel_fonts_ready(handle: u64) {
+    provide { Js } {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
+    defer { std.hot.box_put<State>(handle, move s) }
+    s.fonts = true
+    let c = ctx_of(s)
+    widgets_fonts(mut s.widgets, c)
+    chapters_fonts(mut s.chapters, c)
+    story_fonts(mut s.story, c)
+    cards_fonts(mut s.cards, c)
+    race_fonts(mut s.race, c)
+    hero_fonts(mut s.hero, c)
+    metal_fonts(mut s.metal, c)
+    misc_fonts(mut s.misc, c)
+    }
+}
+
+@export("oriel_tick")
+pub fn oriel_tick(handle: u64, now: f64) {
+    provide { Js } {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
+    defer { std.hot.box_put<State>(handle, move s) }
+    s.now = now
+    s.scroll_y = dom_scroll_y()
+    s.inner_h = dom_inner_h()
+    s.inner_w = dom_inner_w()
+    s.dpr = dom_dpr()
+    let c = ctx_of(s)
+    widgets_tick(mut s.widgets, c)
+    chapters_tick(mut s.chapters, c)
+    story_tick(mut s.story, c)
+    cards_tick(mut s.cards, c)
+    race_tick(mut s.race, c)
+    hero_tick(mut s.hero, c)
+    metal_tick(mut s.metal, c)
+    misc_tick(mut s.misc, c)
+    }
+}
+
+@export("oriel_event")
+pub fn oriel_event(handle: u64, cb: u32, el: u32, target: u32, a: f64, b: f64, c: f64) -> u32 {
+    provide { Js } {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0u32 }
+    defer { std.hot.box_put<State>(handle, move s) }
+    let ctx = ctx_of(s)
+    let prevent: u32 = 0u32
+    if widgets_event(mut s.widgets, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if chapters_event(mut s.chapters, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if story_event(mut s.story, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if cards_event(mut s.cards, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if race_event(mut s.race, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if hero_event(mut s.hero, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if metal_event(mut s.metal, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    if misc_event(mut s.misc, ctx, cb, el, target, a, b, c) == 1u32 { prevent = 1u32 }
+    prevent
+    }
+}
+
+@export("oriel_scroll")
+pub fn oriel_scroll(handle: u64) {
+    provide { Js } {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
+    defer { std.hot.box_put<State>(handle, move s) }
+    s.scroll_y = dom_scroll_y()
+    s.inner_h = dom_inner_h()
+    s.inner_w = dom_inner_w()
+    let c = ctx_of(s)
+    chapters_scroll(mut s.chapters, c)
+    story_scroll(mut s.story, c)
+    cards_scroll(mut s.cards, c)
+    race_scroll(mut s.race, c)
+    hero_scroll(mut s.hero, c)
+    misc_scroll(mut s.misc, c)
+    }
+}
+
+@export("oriel_resize")
+pub fn oriel_resize(handle: u64) {
+    provide { Js } {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return }
+    defer { std.hot.box_put<State>(handle, move s) }
+    s.inner_h = dom_inner_h()
+    s.inner_w = dom_inner_w()
+    s.dpr = dom_dpr()
+    let c = ctx_of(s)
+    widgets_resize(mut s.widgets, c)
+    chapters_resize(mut s.chapters, c)
+    story_resize(mut s.story, c)
+    cards_resize(mut s.cards, c)
+    race_resize(mut s.race, c)
+    hero_resize(mut s.hero, c)
+    metal_resize(mut s.metal, c)
+    misc_resize(mut s.misc, c)
+    }
+}

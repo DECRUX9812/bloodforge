@@ -1,0 +1,25 @@
+/// HTML fragments for the pill-state and film-moment chapter lists.
+namespace oriel.core
+
+pub fn now_list_html() -> str {
+    let out = ""
+    for i in 0..STATES.len() {
+        out.push("<li><button type=\"button\" data-i=\"${i}\"><span class=\"nm\">${STATES[i].name}</span><span class=\"tc\">${clock(STATES[i].at)}</span></button></li>")
+    }
+    out
+}
+
+pub fn moments_list_html() -> str {
+    let out = ""
+    for i in 0..MOMENTS.len() {
+        out.push("<li><button type=\"button\" data-i=\"${i}\"><span class=\"nm\">${MOMENTS[i].name}</span><span class=\"tc\">${clock(MOMENTS[i].at)}</span></button></li>")
+    }
+    out
+}
+
+pub fn state_index_by_id(id: str) -> Option<u64> {
+    for i in 0..STATES.len() {
+        if STATES[i].id == id { return .Some(i) }
+    }
+    .None
+}

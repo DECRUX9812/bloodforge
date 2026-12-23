@@ -1,0 +1,4 @@
+Package {
+    name: "oriel.core"
+    version: "0.1.0"
+}

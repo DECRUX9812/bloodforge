@@ -1,0 +1,169 @@
+/// Pure logic shared by the server and the browser client.
+namespace oriel.core
+
+pub fn clamp_f64(v: f64, lo: f64, hi: f64) -> f64 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+pub fn round_u64(v: f64) -> u64 {
+    if v <= 0.0 { 0u64 } else { (v + 0.5).to_u64() }
+}
+
+pub fn floor_u64(v: f64) -> u64 {
+    if v <= 0.0 { 0u64 } else { v.to_u64() }
+}
+
+pub fn ceil_u64(v: f64) -> u64 {
+    if v <= 0.0 {
+        0u64
+    } else {
+        let i = v.to_u64()
+        if i.to_f64() < v { i + 1u64 } else { i }
+    }
+}
+
+/// Formats a number with 1, 2 or 3 decimal places (half-up).
+pub fn fmt_n(v: f64, decimals: u64) -> str {
+    let neg = v < 0.0
+    let a = if neg { -v } else { v }
+    let scale: u64 = if decimals == 1u64 { 10u64 } else if decimals == 2u64 { 100u64 } else { 1000u64 }
+    let n = (a * scale.to_f64() + 0.5).to_u64()
+    let whole = n / scale
+    let frac = n % scale
+    let sign = if neg { "-" } else { "" }
+    if decimals == 1u64 {
+        "${sign}${whole}.${frac}"
+    } else if decimals == 2u64 {
+        if frac < 10u64 { "${sign}${whole}.0${frac}" } else { "${sign}${whole}.${frac}" }
+    } else {
+        if frac < 10u64 {
+            "${sign}${whole}.00${frac}"
+        } else if frac < 100u64 {
+            "${sign}${whole}.0${frac}"
+        } else {
+            "${sign}${whole}.${frac}"
+        }
+    }
+}
+
+pub fn fmt1(v: f64) -> str { fmt_n(v, 1u64) }
+pub fn fmt2(v: f64) -> str { fmt_n(v, 2u64) }
+pub fn fmt3(v: f64) -> str { fmt_n(v, 3u64) }
+
+/// `m:ss` for a time in seconds, as the chapter lists show it.
+pub fn clock(s: f64) -> str {
+    let t = if s < 0.0 { 0.0 } else { s }
+    let m = (t / 60.0).to_u64()
+    let sec = (t - m.to_f64() * 60.0).to_u64()
+    if sec < 10u64 { "${m}:0${sec}" } else { "${m}:${sec}" }
+}
+
+/// Which pill state is playing at `t` seconds of states.mp4.
+pub fn state_index(t: f64) -> u64 {
+    if t >= STATES_END { return 0u64 }
+    let i: u64 = 0u64
+    while i + 1 < STATES.len() && t >= STATES[i + 1].at - 0.02 { i += 1 }
+    i
+}
+
+/// Which moment is playing at `t` seconds of demo.mp4.
+pub fn moment_index(t: f64) -> u64 {
+    if t >= MOMENTS_END { return 0u64 }
+    let i: u64 = 0u64
+    while i + 1 < MOMENTS.len() && t >= MOMENTS[i + 1].at - 0.02 { i += 1 }
+    i
+}
+
+/// How many widgets belong to `kind`.
+pub fn widget_count(kind: u8) -> u64 {
+    let n: u64 = 0u64
+    for i in 0..WIDGETS.len() {
+        if WIDGETS[i].kind == kind { n += 1u64 }
+    }
+    n
+}
+
+/// Index of the widget with `id`, or `None`.
+pub fn widget_index(id: str) -> Option<u64> {
+    for i in 0..WIDGETS.len() {
+        if WIDGETS[i].id == id { return .Some(i) }
+    }
+    .None
+}
+
+/// Cubic ease-in-out used by the glide to the buy section.
+pub fn ease_glide(t: f64) -> f64 {
+    let x = clamp_f64(t, 0.0, 1.0)
+    if x < 0.5 {
+        4.0 * x * x * x
+    } else {
+        let u = -2.0 * x + 2.0
+        1.0 - (u * u * u) / 2.0
+    }
+}
+
+/// Frame index into PILL_BOXES for a time in seconds at 30 fps.
+pub fn pill_frame(t: f64, frames: u64) -> u64 {
+    if frames == 0u64 { return 0u64 }
+    let f = (t * 30.0 + 0.5).to_u64()
+    if f >= frames { frames - 1u64 } else { f }
+}
+
+/// Number of frames in PILL_BOXES.
+pub fn pill_frame_count() -> u64 {
+    let n: u64 = 1u64
+    for i in 0..PILL_BOXES.len() {
+        if PILL_BOXES.byte(i) == 59u8 { n += 1u64 }
+    }
+    n
+}
+
+/// The `x0,y0,x1,y1` box of frame `idx` from PILL_BOXES.
+pub fn pill_box(idx: u64) -> [f64; 4] {
+    let out: [f64; 4] = [0.0, 0.0, 0.0, 0.0]
+    let frame: u64 = 0u64
+    let field: u64 = 0u64
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i <= PILL_BOXES.len() {
+        let at_end = i == PILL_BOXES.len()
+        let ch = if at_end { 59u8 } else { PILL_BOXES.byte(i) }
+        if ch == 59u8 || ch == 44u8 {
+            if frame == idx && field < 4u64 {
+                let part = PILL_BOXES[start..i]
+                let v = std.num.parse_f64(part) ?? 0.0
+                out[field] = v
+            }
+            field += 1u64
+            start = i + 1u64
+            if ch == 59u8 {
+                if frame == idx { return out }
+                frame += 1u64
+                field = 0u64
+            }
+        }
+        i += 1u64
+    }
+    out
+}
+
+/// The `--p` progress percentage for a chapter from `from` to `to`.
+pub fn progress_pct(t: f64, from: f64, to: f64) -> u64 {
+    if to <= from { return 0u64 }
+    let p = clamp_f64((t - from) / (to - from), 0.0, 1.0)
+    (p * 100.0 + 0.5).to_u64()
+}
+
+/// The painting shown at `t` seconds of hero.mp4.
+pub fn painting_index(t: f64) -> u64 {
+    let raw = ((t + 0.03) / HANG_HOLD).to_u64()
+    raw % PAINTINGS.len()
+}
+
+/// The chapter list item at `t` for a list of start times.
+pub fn chapter_at(times: [f64], t: f64, end: f64) -> u64 {
+    if t >= end { return 0u64 }
+    let i: u64 = 0u64
+    while i + 1 < times.len() && t >= times[i + 1] - 0.02 { i += 1 }
+    i
+}

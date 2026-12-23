@@ -1,0 +1,624 @@
+/// Liquid metal: the WebGL buttons, the pill's rim, and the mark in the buy
+/// section. Ported from reference/oriel.js.
+namespace oriel.client
+
+const CB_METAL_ENTER: u32 = 700u32
+const CB_METAL_LEAVE: u32 = 701u32
+const CB_METAL_DOWN: u32 = 702u32
+const CB_METAL_UP: u32 = 703u32
+const CB_METAL_FOCUS: u32 = 704u32
+const CB_METAL_BLUR: u32 = 705u32
+
+const VERT: str = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }"
+
+const METAL_FRAG: str = r###"
+precision highp float;
+uniform vec2 uRes, uHalf; uniform float uT, uHover, uPress, uK, uBw, uVeil, uR; uniform vec3 uRip;
+float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y) * 2. - 1.; }
+// How far round the edge a point is, 0 to 1, from the middle of the right side
+// going up: straight sides and corners of radius r (round ends when r is half
+// the height), so that the light runs round at one speed.
+float around(vec2 p, vec2 b, float r){
+  float ax = max(b.x - r, 0.), ay = max(b.y - r, 0.), Q = 1.5707963 * r, P = 4. * (ax + ay + Q), s;
+  if (abs(p.x) > ax && abs(p.y) > ay) {
+    float th = atan(p.y - sign(p.y) * ay, p.x - sign(p.x) * ax); if (th < 0.) th += 6.2831853;
+    if (th <= 1.5707963) s = ay + r * th;
+    else if (th <= 3.1415927) s = ay + Q + 2. * ax + r * (th - 1.5707963);
+    else if (th <= 4.712389) s = 3. * ay + 2. * Q + 2. * ax + r * (th - 3.1415927);
+    else s = 3. * ay + 3. * Q + 4. * ax + r * (th - 4.712389);
+  } else if (b.x - abs(p.x) < b.y - abs(p.y)) s = p.x > 0. ? (p.y >= 0. ? p.y : P + p.y) : ay + 2. * Q + 2. * ax + (ay - p.y);
+  else s = p.y > 0. ? ay + Q + (ax - p.x) : 3. * ay + 3. * Q + 2. * ax + (p.x + ax);
+  return fract(s / P); }
+float lobe(float u, float w){ u = fract(u); float x = min(u, 1. - u); return exp(-x * x / (w * w)); }
+float light(float s, float t){ return .16 + .72 * lobe(s - t * .072, .07) + .46 * lobe(s + t * .045 + .41, .13) + .3 * lobe(s - t * .025 + .73, .2); }
+float band(float v){ float u = fract(v); return smoothstep(.25, .30, u) * (1. - smoothstep(.70, .75, u)); }
+void main(){
+  vec2 p = gl_FragCoord.xy - uRes * .5;
+  float sd = sdBox(p, uHalf, uR), bw = uBw * uK, s = around(p, uHalf, uR), t = uT;
+  float topLift = mix(1., .55 + .45 * (p.y / uHalf.y), .35);
+  vec3 rim;
+  for (int c = 0; c < 3; c++) {
+    float o = float(c) - 1.;
+    float v = light(s + o * .014, t);
+    float b = 1. - smoothstep(0., bw * 1.15, abs(sd + bw * .6 + o * .5 * uK));
+    if (c == 0) rim.r = v * b; else if (c == 1) rim.g = v * b; else rim.b = v * b;
+  }
+  vec2 q = vec2(p.x, -p.y) / (uHalf.y * 2.);
+  float rip = 0.;
+  if (uRip.z > -50.) { float age = t - uRip.z; if (age > 0. && age < 3.) { vec2 rp = q - uRip.xy; float ang = atan(rp.y, rp.x);
+    float x = (length(rp) - age * 1.9 * (1. + .16 * cos(6. * ang + age * 2.))) / .2; rip = exp(-abs(x) * 1.2) * exp(-age * 1.4); } }
+  rim *= topLift * (1. + uPress * .8 + rip * 1.4);
+  vec3 face = vec3(0.);
+  float inside = 1. - smoothstep(-1., 1., sd);
+  if (uHover > .002 && inside > 0.) {
+    float valley = (noise(vec2(q.x * .5, t * .15)) * .62 + noise(vec2(q.x * 1.07 + 4., t * .1)) * .28) * .55;
+    float dens = 2.2 * exp(1.9 * noise(vec2(q.x * .32 + 9., t * .12)));
+    float V = (q.y - valley) * dens + .12 * noise(q * vec2(1.4, 2.6) + vec2(t * .05, -t * .03)) + rip * 1.3;
+    vec3 col = vec3(band(V + .11), band(V), band(V - .13));
+    col = mix(col, vec3(dot(col, vec3(.33))), .25);
+    float lit = smoothstep(-.28, .12, q.y - valley);
+    float veil = 1. - smoothstep(.42, .9, abs(p.y) / uHalf.y);
+    face = col * lit * 1.75 * mix(1., uVeil, veil) * uHover * (1. + rip);
+  }
+  float halo = exp(-max(sd, 0.) / (9. * uK)) * (1. - inside);
+  vec3 glow = vec3(.62, .68, .8) * halo * (.06 + .2 * uHover + .25 * rip) * (.5 + .5 * light(s, t));
+  vec3 rgb = face * inside + rim + glow;
+  float a = clamp(max(rgb.r, max(rgb.g, rgb.b)), 0., 1.);
+  gl_FragColor = vec4(min(rgb, vec3(1.)), a);
+}"###
+
+const RIM_FRAG: str = r###"
+precision highp float;
+uniform vec2 uC, uHalf; uniform float uR, uT, uK;
+float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }
+float lobe(float u, float w){ u = fract(u); float x = min(u, 1. - u); return exp(-x * x / (w * w)); }
+float light(float s, float t){ return .2 + .72 * lobe(s - t * .072, .07) + .46 * lobe(s + t * .045 + .41, .13) + .3 * lobe(s - t * .025 + .73, .2); }
+void main(){
+  vec2 p = gl_FragCoord.xy - uC;
+  float sd = sdBox(p, uHalf, uR);
+  float s = fract(atan(p.y / uHalf.y, p.x / uHalf.x) / 6.2831853);
+  float bw = 1.5 * uK;
+  vec3 rim;
+  for (int c = 0; c < 3; c++) {
+    float o = float(c) - 1.;
+    float v = light(s + o * .014, uT);
+    float b = 1. - smoothstep(0., bw * 1.15, abs(sd - .2 * uK + o * .55 * uK));
+    if (c == 0) rim.r = v * b; else if (c == 1) rim.g = v * b; else rim.b = v * b;
+  }
+  rim *= mix(1., .6 + .4 * clamp(p.y / uHalf.y, -1., 1.), .35);
+  float outside = smoothstep(-.5 * uK, .5 * uK, sd);
+  float halo = exp(-max(sd, 0.) / (10. * uK)) * outside;
+  vec3 glow = vec3(.64, .7, .82) * halo * (.08 + .24 * light(s, uT));
+  vec3 rgb = rim + glow;
+  float a = clamp(max(rgb.r, max(rgb.g, rgb.b)), 0., 1.);
+  gl_FragColor = vec4(min(rgb, vec3(1.)), a);
+}"###
+
+const MARK_FRAG: str = r###"
+precision highp float;
+uniform float uT;
+uniform vec2 uRes;
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y) * 2. - 1.;
+}
+float field(vec2 p, float t){
+  float flow = noise(vec2(p.x * 2.1 + t * .14, p.y * 1.5 - t * .10)) * .6
+             + noise(vec2(p.x * 4.3 - t * .08, p.y * 2.9 + t * .12)) * .28
+             + noise(vec2(p.x * 8.1 + t * .05, p.y * 5.3 - t * .07)) * .12;
+  return p.y * 2.0 + flow * 2.6 + sin(p.x * 3.1 + t * .35) * .28 + cos(p.x * 1.6 - t * .24) * .2 + t * .12;
+}
+void main(){
+  vec2 p = (gl_FragCoord.xy - uRes * .5) / uRes.y;
+  float t = uT;
+  float v = field(p, t);
+  float b = .5 + .5 * sin(v * 6.2831853);
+  float bR = .5 + .5 * sin((v + .035) * 6.2831853);
+  float bB = .5 + .5 * sin((v - .035) * 6.2831853);
+  float lum = smoothstep(.08, .92, b);
+  vec3 dark = vec3(.06, .07, .09);
+  vec3 mid = vec3(.52, .55, .60);
+  vec3 bright = vec3(1., .995, .98);
+  vec3 col = mix(dark, mid, smoothstep(0., .55, lum));
+  col = mix(col, bright, smoothstep(.55, 1., lum));
+  float edge = smoothstep(.35, .65, abs(fract(v) - .5) * 2.);
+  col.r += (bR - b) * .55 * edge;
+  col.b += (bB - b) * .55 * edge;
+  float spec = pow(max(0., sin(v * 6.2831853 + .9)), 18.);
+  col += vec3(.35) * spec;
+  float vig = 1. - .18 * dot(p, p);
+  col *= clamp(vig, .75, 1.);
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}
+"###
+
+pub struct MetalBtn {
+    pub btn: u32 = 0u32,
+    pub ctx: u32 = 0u32,
+    pub prog: u32 = 0u32,
+    pub u_res: i32 = -1i32,
+    pub u_half: i32 = -1i32,
+    pub u_t: i32 = -1i32,
+    pub u_hover: i32 = -1i32,
+    pub u_press: i32 = -1i32,
+    pub u_k: i32 = -1i32,
+    pub u_bw: i32 = -1i32,
+    pub u_veil: i32 = -1i32,
+    pub u_r: i32 = -1i32,
+    pub u_rip: i32 = -1i32,
+    pub w: f64 = 0.0,
+    pub h: f64 = 0.0,
+    pub k: f64 = 1.0,
+    pub hover: f64 = 0.0,
+    pub want: f64 = 0.0,
+    pub press: f64 = 0.0,
+    pub press_want: f64 = 0.0,
+    pub clock: f64 = 0.0,
+    pub last: f64 = 0.0,
+    pub rip_x: f64 = 0.0,
+    pub rip_y: f64 = 0.0,
+    pub rip_t: f64 = -99.0,
+    pub seen: bool = true,
+    pub pad: f64 = 26.0,
+    pub rim: f64 = 1.5,
+    pub veil: f64 = 0.4,
+    pub corner: f64 = 0.0,
+    pub ok: bool = false,
+}
+
+pub struct Rim {
+    pub box: u32 = 0u32,
+    pub film: u32 = 0u32,
+    pub canvas: u32 = 0u32,
+    pub ctx: u32 = 0u32,
+    pub prog: u32 = 0u32,
+    pub u_c: i32 = -1i32,
+    pub u_half: i32 = -1i32,
+    pub u_r: i32 = -1i32,
+    pub u_t: i32 = -1i32,
+    pub u_k: i32 = -1i32,
+    pub w: u32 = 0u32,
+    pub h: u32 = 0u32,
+    pub k: f64 = 1.0,
+    pub lift: f64 = 0.0,
+    pub seen: bool = true,
+    pub ok: bool = false,
+    pub t0: f64 = 0.0,
+}
+
+pub struct Mark {
+    pub host: u32 = 0u32,
+    pub ctx: u32 = 0u32,
+    pub prog: u32 = 0u32,
+    pub u_t: i32 = -1i32,
+    pub u_res: i32 = -1i32,
+    pub w: u32 = 0u32,
+    pub h: u32 = 0u32,
+    pub k: f64 = 1.0,
+    pub on: bool = false,
+    pub t0: f64 = 0.0,
+}
+
+pub struct MetalState {
+    pub btns: Vec<MetalBtn> = [],
+    pub rim: Rim = Rim {},
+    pub mark: Mark = Mark {},
+    pub ready: bool = false,
+}
+
+fn dpr_k(dpr: f64) -> f64 {
+    let d = if dpr <= 0.0 { 1.0 } else { dpr }
+    if d < 2.0 { d } else { 2.0 }
+}
+
+fn attr_num(el: u32, name: str, def: f64) -> f64 needs { Js } {
+    let s = dom_attr_str(el, name)
+    if s == "" { return def }
+    std.num.parse_f64(s) ?? def
+}
+
+fn btn_measure(mut b: MetalBtn, dpr: f64) needs { Js } {
+    let k = dpr_k(dpr)
+    let w = dom_offset_w(b.btn)
+    let h = dom_offset_h(b.btn)
+    let cw = oriel.core.round_u64((w + 2.0 * b.pad) * k).to_u32()
+    let ch = oriel.core.round_u64((h + 2.0 * b.pad) * k).to_u32()
+    b.k = k
+    b.w = w
+    b.h = h
+    dom_gl_canvas_size(b.ctx, cw, ch)
+    dom_gl_css_size(b.ctx, w + 2.0 * b.pad, h + 2.0 * b.pad)
+    dom_gl_viewport(b.ctx, cw, ch)
+}
+
+fn rim_measure(mut r: Rim, dpr: f64) needs { Js } {
+    let k = dpr_k(dpr)
+    let w = oriel.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
+    let h = oriel.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
+    r.k = k
+    r.w = w
+    r.h = h
+    r.lift = oriel.core.round_u64(48.0 * k).to_f64()
+    dom_gl_canvas_size(r.ctx, w, h)
+}
+
+fn mark_measure(mut m: Mark, dpr: f64) needs { Js } {
+    let k = dpr_k(dpr)
+    let w = oriel.core.round_u64(dom_client_w(m.host) * k).to_u32()
+    let h = oriel.core.round_u64(dom_client_h(m.host) * k).to_u32()
+    m.k = k
+    m.w = w
+    m.h = h
+    dom_gl_canvas_size(m.ctx, w, h)
+}
+
+pub fn metal_init(mut s: MetalState, ctx: Ctx) needs { Js } {
+    let list = dom_query_all("[data-metal]")
+    let n = dom_list_len(list)
+    for i in 0..n {
+        let btn = dom_list_get(list, i)
+        if btn == 0u32 { continue }
+        let pad = attr_num(btn, "data-pad", 26.0)
+        let pad = if pad == 0.0 { 26.0 } else { pad }
+        let rim = attr_num(btn, "data-rim", 1.5)
+        let rim = if rim == 0.0 { 1.5 } else { rim }
+        let veil_s = dom_attr_str(btn, "data-veil")
+        let veil = if veil_s == "" { 0.4 } else { std.num.parse_f64(veil_s) ?? 0.4 }
+        let corner = attr_num(btn, "data-radius", 0.0)
+        let canvas = dom_create_canvas("")
+        let plate = dom_query_in(btn, ".plate")
+        if plate != 0u32 { dom_insert_after(plate, canvas) } else { dom_append(btn, canvas) }
+        let gctx = dom_gl(canvas)
+        if gctx == 0u32 {
+            dom_remove(canvas)
+            dom_class_add(btn, "flat")
+            continue
+        }
+        let vs = dom_gl_shader(gctx, 0u32, VERT)
+        let fs = dom_gl_shader(gctx, 1u32, METAL_FRAG)
+        let prog = dom_gl_program(gctx, vs, fs)
+        if !dom_gl_ok(gctx, prog) {
+            dom_remove(canvas)
+            dom_class_add(btn, "flat")
+            continue
+        }
+        dom_gl_use(gctx, prog)
+        dom_gl_buffer(gctx)
+        dom_gl_attrib(gctx, prog, "p")
+        let u_res = dom_gl_uniform(gctx, prog, "uRes")
+        let u_half = dom_gl_uniform(gctx, prog, "uHalf")
+        let u_t = dom_gl_uniform(gctx, prog, "uT")
+        let u_hover = dom_gl_uniform(gctx, prog, "uHover")
+        let u_press = dom_gl_uniform(gctx, prog, "uPress")
+        let u_k = dom_gl_uniform(gctx, prog, "uK")
+        let u_bw = dom_gl_uniform(gctx, prog, "uBw")
+        let u_veil = dom_gl_uniform(gctx, prog, "uVeil")
+        let u_r = dom_gl_uniform(gctx, prog, "uR")
+        let u_rip = dom_gl_uniform(gctx, prog, "uRip")
+        let k = dpr_k(ctx.dpr)
+        let w = dom_offset_w(btn)
+        let h = dom_offset_h(btn)
+        let cw = oriel.core.round_u64((w + 2.0 * pad) * k).to_u32()
+        let ch = oriel.core.round_u64((h + 2.0 * pad) * k).to_u32()
+        dom_gl_canvas_size(gctx, cw, ch)
+        dom_gl_css_size(gctx, w + 2.0 * pad, h + 2.0 * pad)
+        dom_gl_viewport(gctx, cw, ch)
+        let b = MetalBtn {
+            btn: btn,
+            ctx: gctx,
+            prog: prog,
+            u_res: u_res,
+            u_half: u_half,
+            u_t: u_t,
+            u_hover: u_hover,
+            u_press: u_press,
+            u_k: u_k,
+            u_bw: u_bw,
+            u_veil: u_veil,
+            u_r: u_r,
+            u_rip: u_rip,
+            w: w,
+            h: h,
+            k: k,
+            hover: 0.0,
+            want: 0.0,
+            press: 0.0,
+            press_want: 0.0,
+            clock: 0.0,
+            last: ctx.now,
+            rip_x: 0.0,
+            rip_y: 0.0,
+            rip_t: -99.0,
+            seen: true,
+            pad: pad,
+            rim: rim,
+            veil: veil,
+            corner: corner,
+            ok: true,
+        }
+        s.btns.push(b)
+        dom_on(btn, "pointerenter", CB_METAL_ENTER)
+        dom_on(btn, "pointerleave", CB_METAL_LEAVE)
+        dom_on(btn, "pointerdown", CB_METAL_DOWN)
+        dom_on(btn, "focus", CB_METAL_FOCUS)
+        dom_on(btn, "blur", CB_METAL_BLUR)
+    }
+    if s.btns.len() > 0u64 {
+        dom_on_window("pointerup", CB_METAL_UP)
+    }
+
+    s.rim.box = dom_query("#pill-film")
+    if s.rim.box != 0u32 {
+        s.rim.film = dom_query_in(s.rim.box, "video")
+    }
+    if s.rim.box != 0u32 && s.rim.film != 0u32 {
+        let canvas = dom_create_canvas("rim")
+        dom_append(s.rim.box, canvas)
+        s.rim.canvas = canvas
+        let gctx = dom_gl(canvas)
+        if gctx == 0u32 {
+            dom_remove(canvas)
+            s.rim.canvas = 0u32
+        } else {
+            let vs = dom_gl_shader(gctx, 0u32, VERT)
+            let fs = dom_gl_shader(gctx, 1u32, RIM_FRAG)
+            let prog = dom_gl_program(gctx, vs, fs)
+            if !dom_gl_ok(gctx, prog) {
+                dom_remove(canvas)
+                s.rim.canvas = 0u32
+            } else {
+                dom_gl_use(gctx, prog)
+                dom_gl_buffer(gctx)
+                dom_gl_attrib(gctx, prog, "p")
+                s.rim.ctx = gctx
+                s.rim.prog = prog
+                s.rim.u_c = dom_gl_uniform(gctx, prog, "uC")
+                s.rim.u_half = dom_gl_uniform(gctx, prog, "uHalf")
+                s.rim.u_r = dom_gl_uniform(gctx, prog, "uR")
+                s.rim.u_t = dom_gl_uniform(gctx, prog, "uT")
+                s.rim.u_k = dom_gl_uniform(gctx, prog, "uK")
+                rim_measure(mut s.rim, ctx.dpr)
+                dom_gl_enable_scissor(gctx)
+                s.rim.ok = true
+                s.rim.seen = true
+                s.rim.t0 = ctx.now
+            }
+        }
+    }
+
+    let host = dom_query("#metal-mark")
+    if host != 0u32 {
+        let canvas = dom_create_canvas("")
+        dom_append(host, canvas)
+        let gctx = dom_gl(canvas)
+        if gctx == 0u32 {
+            dom_remove(canvas)
+        } else {
+            let vs = dom_gl_shader(gctx, 0u32, VERT)
+            let fs = dom_gl_shader(gctx, 1u32, MARK_FRAG)
+            let prog = dom_gl_program(gctx, vs, fs)
+            if !dom_gl_ok(gctx, prog) {
+                dom_remove(canvas)
+            } else {
+                dom_style(canvas, "clip-path", "url(#mark-clip)")
+                dom_style(canvas, "width", "100%")
+                dom_style(canvas, "height", "100%")
+                dom_gl_use(gctx, prog)
+                dom_gl_buffer(gctx)
+                dom_gl_attrib(gctx, prog, "p")
+                s.mark.host = host
+                s.mark.ctx = gctx
+                s.mark.prog = prog
+                s.mark.u_t = dom_gl_uniform(gctx, prog, "uT")
+                s.mark.u_res = dom_gl_uniform(gctx, prog, "uRes")
+                mark_measure(mut s.mark, ctx.dpr)
+                s.mark.on = false
+                s.mark.t0 = ctx.now
+            }
+        }
+    }
+    s.ready = true
+}
+
+pub fn metal_fonts(mut _s: MetalState, _ctx: Ctx) {}
+
+pub fn metal_tick(mut s: MetalState, ctx: Ctx) needs { Js } {
+    let hidden = dom_hidden()
+    let calm = ctx.calm
+    let now = ctx.now
+    let inner_h = ctx.inner_h
+
+    for mb in mut s.btns {
+        if !mb.ok { continue }
+        let dt = (now - mb.last) / 1000.0
+        let dt = if dt < 0.0 { 0.0 } else if dt > 0.05 { 0.05 } else { dt }
+        mb.last = now
+        let top = dom_rect_top(mb.btn)
+        let bottom = top + dom_rect_h(mb.btn)
+        mb.seen = bottom > -60.0 && top < inner_h + 60.0
+        if mb.seen && !hidden {
+            if !calm { mb.clock += dt }
+            let hbase = if mb.want > mb.hover { 0.002 } else { 0.0004 }
+            mb.hover += (mb.want - mb.hover) * (1.0 - std.f64.pow(hbase, dt))
+            let pbase = if mb.press_want > mb.press { 0.00000001 } else { 0.004 }
+            mb.press += (mb.press_want - mb.press) * (1.0 - std.f64.pow(pbase, dt))
+            let ow = dom_offset_w(mb.btn)
+            let oh = dom_offset_h(mb.btn)
+            if ow != mb.w || oh != mb.h || dpr_k(ctx.dpr) != mb.k {
+                btn_measure(mut mb, ctx.dpr)
+            }
+            let cw = oriel.core.round_u64((mb.w + 2.0 * mb.pad) * mb.k).to_u32()
+            let ch = oriel.core.round_u64((mb.h + 2.0 * mb.pad) * mb.k).to_u32()
+            dom_gl_use(mb.ctx, mb.prog)
+            dom_gl_u2(mb.ctx, mb.u_res, cw.to_f64(), ch.to_f64())
+            dom_gl_u2(mb.ctx, mb.u_half, (mb.w * mb.k) / 2.0, (mb.h * mb.k) / 2.0)
+            let r = if mb.corner != 0.0 {
+                if mb.corner < mb.h / 2.0 { mb.corner } else { mb.h / 2.0 }
+            } else {
+                mb.h / 2.0
+            }
+            dom_gl_u1(mb.ctx, mb.u_r, r * mb.k)
+            dom_gl_u1(mb.ctx, mb.u_t, mb.clock)
+            dom_gl_u1(mb.ctx, mb.u_hover, mb.hover)
+            dom_gl_u1(mb.ctx, mb.u_press, mb.press)
+            dom_gl_u1(mb.ctx, mb.u_k, mb.k)
+            dom_gl_u1(mb.ctx, mb.u_bw, mb.rim)
+            dom_gl_u1(mb.ctx, mb.u_veil, mb.veil)
+            dom_gl_u3(mb.ctx, mb.u_rip, mb.rip_x, mb.rip_y, mb.rip_t)
+            dom_gl_clear(mb.ctx, 0.0, 0.0, 0.0, 0.0)
+            dom_gl_draw(mb.ctx)
+        }
+    }
+
+    if s.rim.ok {
+        let r = s.rim
+        let top = dom_rect_top(r.box)
+        let bottom = top + dom_rect_h(r.box)
+        r.seen = bottom > -120.0 && top < inner_h + 120.0
+        if r.seen && !hidden {
+            let k = dpr_k(ctx.dpr)
+            let cw = oriel.core.round_u64(dom_client_w(r.canvas) * k).to_u32()
+            let ch = oriel.core.round_u64(dom_client_h(r.canvas) * k).to_u32()
+            if cw != r.w || ch != r.h || k != r.k {
+                r.k = k
+                r.w = cw
+                r.h = ch
+                r.lift = oriel.core.round_u64(48.0 * k).to_f64()
+                dom_gl_canvas_size(r.ctx, cw, ch)
+            }
+            if r.w > 0u32 && r.h > 0u32 {
+                let frame = oriel.core.pill_frame(dom_video_time(r.film), oriel.core.pill_frame_count())
+                let box = oriel.core.pill_box(frame)
+                let wf = r.w.to_f64()
+                let hf = r.h.to_f64()
+                let sx = wf / 1300.0
+                let sy = (hf - r.lift) / 536.0
+                let cx = ((box[0] + box[2]) / 2.0) * sx
+                let cy = hf - r.lift - ((box[1] + box[3]) / 2.0) * sy
+                let hx = ((box[2] - box[0]) / 2.0) * sx
+                let hy = ((box[3] - box[1]) / 2.0) * sy
+                dom_gl_viewport(r.ctx, r.w, r.h)
+                dom_gl_scissor(r.ctx, 0i32, 0i32, r.w.to_i32(), r.h.to_i32())
+                dom_gl_clear(r.ctx, 0.0, 0.0, 0.0, 0.0)
+                let m = 44.0 * r.k
+                let xf = cx - hx - m
+                let yf = cy - hy - m
+                let x = if xf < 0.0 { 0i32 } else { oriel.core.floor_u64(xf).to_i32() }
+                let y = if yf < 0.0 { 0i32 } else { oriel.core.floor_u64(yf).to_i32() }
+                let sw = oriel.core.ceil_u64(2.0 * (hx + m)).to_i32()
+                let sh = oriel.core.ceil_u64(2.0 * (hy + m)).to_i32()
+                dom_gl_scissor(r.ctx, x, y, sw, sh)
+                dom_gl_u2(r.ctx, r.u_c, cx, cy)
+                dom_gl_u2(r.ctx, r.u_half, hx, hy)
+                let rad = 51.0 * sy
+                dom_gl_u1(r.ctx, r.u_r, if hy < rad { hy } else { rad })
+                dom_gl_u1(r.ctx, r.u_t, if calm { 2.0 } else { (now - r.t0) / 1000.0 })
+                dom_gl_u1(r.ctx, r.u_k, r.k)
+                dom_gl_draw(r.ctx)
+            }
+        }
+        s.rim = r
+    }
+
+    if s.mark.host != 0u32 {
+        let m = s.mark
+        let top = dom_rect_top(m.host)
+        let bottom = top + dom_rect_h(m.host)
+        let near = bottom > -900.0 && top < inner_h + 900.0
+        if near && !m.on {
+            m.on = true
+            dom_class_add(m.host, "on")
+        }
+        if m.on && !hidden {
+            let k = dpr_k(ctx.dpr)
+            let cw = oriel.core.round_u64(dom_client_w(m.host) * k).to_u32()
+            let ch = oriel.core.round_u64(dom_client_h(m.host) * k).to_u32()
+            if cw != m.w || ch != m.h || k != m.k {
+                m.k = k
+                m.w = cw
+                m.h = ch
+                dom_gl_canvas_size(m.ctx, cw, ch)
+            }
+            if m.w > 0u32 && m.h > 0u32 {
+                dom_gl_viewport(m.ctx, m.w, m.h)
+                dom_gl_use(m.ctx, m.prog)
+                dom_gl_u1(m.ctx, m.u_t, if calm { 0.0 } else { (now - m.t0) / 1000.0 })
+                dom_gl_u2(m.ctx, m.u_res, m.w.to_f64(), m.h.to_f64())
+                dom_gl_clear(m.ctx, 0.0, 0.0, 0.0, 0.0)
+                dom_gl_draw(m.ctx)
+            }
+        }
+        s.mark = m
+    }
+}
+
+pub fn metal_event(mut s: MetalState, _ctx: Ctx, cb: u32, el: u32, _target: u32, a: f64, b: f64, _c: f64) -> u32 needs { Js } {
+    if cb == CB_METAL_UP {
+        for mb in mut s.btns {
+            mb.press_want = 0.0
+        }
+        return 0u32
+    }
+    if cb == CB_METAL_ENTER {
+        for mb in mut s.btns {
+            if mb.btn == el && a == 0.0 { mb.want = 1.0 }
+        }
+        return 0u32
+    }
+    if cb == CB_METAL_LEAVE {
+        for mb in mut s.btns {
+            if mb.btn == el && a == 0.0 { mb.want = 0.0 }
+        }
+        return 0u32
+    }
+    if cb == CB_METAL_DOWN {
+        for mb in mut s.btns {
+            if mb.btn == el {
+                mb.press_want = 1.0
+                mb.want = 1.0
+                let rl = dom_rect_left(mb.btn)
+                let rt = dom_rect_top(mb.btn)
+                let rw = dom_rect_w(mb.btn)
+                let rh = dom_rect_h(mb.btn)
+                if rh > 0.0 {
+                    mb.rip_x = (a - rl - rw / 2.0) / rh
+                    mb.rip_y = (b - rt - rh / 2.0) / rh
+                }
+                mb.rip_t = mb.clock
+            }
+        }
+        return 0u32
+    }
+    if cb == CB_METAL_FOCUS {
+        for mb in mut s.btns {
+            if mb.btn == el && dom_matches(mb.btn, ":focus-visible") { mb.want = 1.0 }
+        }
+        return 0u32
+    }
+    if cb == CB_METAL_BLUR {
+        for mb in mut s.btns {
+            if mb.btn == el { mb.want = 0.0 }
+        }
+        return 0u32
+    }
+    0u32
+}
+
+pub fn metal_scroll(mut _s: MetalState, _ctx: Ctx) {}
+
+pub fn metal_resize(mut s: MetalState, ctx: Ctx) needs { Js } {
+    for mb in mut s.btns {
+        if mb.ok { btn_measure(mut mb, ctx.dpr) }
+    }
+    if s.rim.ok {
+        rim_measure(mut s.rim, ctx.dpr)
+    }
+    if s.mark.host != 0u32 {
+        mark_measure(mut s.mark, ctx.dpr)
+    }
+}

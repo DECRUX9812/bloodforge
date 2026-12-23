@@ -1,0 +1,59 @@
+/// Structured data (schema.org) for the landing page.
+namespace oriel
+
+pub const JSON_LD: str = r###"{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://tryoriel.app/#website",
+      "name": "Oriel",
+      "alternateName": ["TryOriel", "tryoriel.app"],
+      "url": "https://tryoriel.app/"
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://tryoriel.app/#org",
+      "name": "Oriel",
+      "url": "https://tryoriel.app/",
+      "logo": "https://tryoriel.app/media/logo.png",
+      "email": "support@tryoriel.app",
+      "sameAs": ["https://x.com/tryoriel"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://tryoriel.app/#app",
+      "name": "Oriel",
+      "url": "https://tryoriel.app/",
+      "operatingSystem": "Windows 11",
+      "processorRequirements": "Intel, AMD or ARM",
+      "softwareVersion": "0.2.11",
+      "applicationCategory": "UtilitiesApplication",
+      "description": "A Windows 11 app that puts a bar of live widgets across the screen in place of the taskbar, with a pill in the middle for the song that is playing, timers, messages and login codes, and a faster Start menu search and Alt+Tab, all in the colours of the wallpaper.",
+      "featureList": [
+        "A bar of live widgets along the top or the bottom of the screen, in place of the taskbar",
+        "A pill that shows the song that is playing, timers, messages, login codes, meetings and headphone battery, and opens when you point at it",
+        "Start menu search for apps, files, settings and sums",
+        "Alt+Tab with every window as a card, narrowed by typing its name",
+        "Quick controls for Wi-Fi, Bluetooth, sound, brightness and battery saver",
+        "Google and Outlook calendars",
+        "Colours taken from the wallpaper"
+      ],
+      "image": "https://tryoriel.app/media/share.jpg",
+      "screenshot": ["https://tryoriel.app/media/share.jpg", "https://tryoriel.app/media/demo.jpg"],
+      "video": { "@id": "https://tryoriel.app/#film" },
+      "publisher": { "@id": "https://tryoriel.app/#org" },
+      "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://tryoriel.app/#buy" }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://tryoriel.app/#film",
+      "name": "Oriel on a Windows 11 desktop",
+      "description": "Oriel recorded as it runs on a desktop with a painted sunset over the wilderness: the pill shows the time, then a song with its cover; it opens into the song's controls and the day; a login code arrives, then a message; search works out 18% of 240; and it goes back to the time.",
+      "thumbnailUrl": "https://tryoriel.app/media/demo.jpg",
+      "contentUrl": "https://tryoriel.app/media/demo.mp4",
+      "uploadDate": "2026-12-04",
+      "duration": "PT23.6S"
+    }
+  ]
+}"###

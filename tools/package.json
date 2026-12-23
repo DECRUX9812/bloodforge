@@ -1,0 +1,15 @@
+{
+  "name": "oriel-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright-core verification harness and local reference server for the Oriel Blood rewrite",
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs",
+    "reference-server": "node reference-server.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

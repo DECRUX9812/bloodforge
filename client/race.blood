@@ -1,0 +1,155 @@
+/// The race list: step dots, rows that fade in as they come into view, and the
+/// one open row whose film plays while the list is on screen.
+namespace oriel.client
+
+pub const CB_RACE_ROW: u32 = 500u32
+
+pub struct RaceState {
+    pub race: u32 = 0u32,
+    pub rows: Vec<u32> = [],
+    pub open_idx: i64 = -1i64,
+    pub near: bool = false,
+    pub ready: bool = false,
+    pub last_in: f64 = -1000.0,
+}
+
+fn race_update_near(mut s: RaceState, ctx: Ctx) needs { Js } {
+    if s.race == 0u32 {
+        s.near = false
+        return
+    }
+    let top = dom_rect_top(s.race)
+    let bottom = top + dom_rect_h(s.race)
+    s.near = bottom > -160.0 && top < ctx.inner_h + 160.0
+}
+
+fn race_update_in(s: RaceState, ctx: Ctx) needs { Js } {
+    let n = s.rows.len()
+    for i in 0..n {
+        let row = s.rows[i]
+        if ctx.still || ctx.calm || dom_rect_top(row) < ctx.inner_h * 0.88 {
+            dom_class_add(row, "in")
+        }
+    }
+}
+
+fn race_open_row(mut s: RaceState, li: u32, ctx: Ctx) needs { Js } {
+    s.open_idx = -1i64
+    let n = s.rows.len()
+    for i in 0..n {
+        let r = s.rows[i]
+        let on = r == li
+        dom_class_toggle(r, "open", on)
+        let watch = dom_query_in(r, ".race-watch")
+        if watch != 0u32 {
+            let expanded = if on { "true" } else { "false" }
+            dom_attr(watch, "aria-expanded", expanded)
+        }
+        let video = dom_query_in(r, "video")
+        if video != 0u32 {
+            if on {
+                dom_video_seek(video, 0.0)
+                if !ctx.still && s.near && !ctx.calm {
+                    if dom_attr_str(video, "src") == "" {
+                        dom_video_src(video, dom_attr_str(r, "data-film"))
+                    }
+                    dom_video_play(video)
+                }
+            } else {
+                dom_video_pause(video)
+            }
+        }
+        if on { s.open_idx = i.to_i64() }
+    }
+}
+
+pub fn race_init(mut s: RaceState, ctx: Ctx) needs { Js } {
+    s.race = dom_query("#race")
+    if s.race == 0u32 { return }
+    let dots_list = dom_query_all_in(s.race, ".dots")
+    let dn = dom_list_len(dots_list)
+    for d in 0..dn {
+        let dots = dom_list_get(dots_list, d)
+        let items = dom_query_all_in(dots, "i")
+        let n = dom_list_len(items)
+        for k in 0..n {
+            let item = dom_list_get(items, k)
+            dom_style(item, "--i", "${k}")
+        }
+    }
+    let rows_list = dom_query_all_in(s.race, "li")
+    let rn = dom_list_len(rows_list)
+    for i in 0..rn {
+        s.rows.push(dom_list_get(rows_list, i))
+    }
+    if ctx.still || ctx.calm {
+        let n = s.rows.len()
+        for i in 0..n {
+            dom_class_add(s.rows[i], "in")
+        }
+    }
+    dom_on_delegate(s.race, "click", "li[data-film]", CB_RACE_ROW)
+    s.open_idx = -1i64
+    let n = s.rows.len()
+    for i in 0..n {
+        let row = s.rows[i]
+        if dom_class_has(row, "open") {
+            s.open_idx = i.to_i64()
+            let watch = dom_query_in(row, ".race-watch")
+            if watch != 0u32 {
+                dom_attr(watch, "aria-expanded", "true")
+            }
+            break
+        }
+    }
+    race_update_near(mut s, ctx)
+    s.ready = true
+}
+
+pub fn race_fonts(mut _s: RaceState, _ctx: Ctx) {}
+
+pub fn race_tick(mut s: RaceState, ctx: Ctx) needs { Js } {
+    if !s.ready || s.race == 0u32 { return }
+    if ctx.now - s.last_in >= 100.0 {
+        s.last_in = ctx.now
+        race_update_in(s, ctx)
+    }
+    race_update_near(mut s, ctx)
+    if s.open_idx >= 0i64 {
+        let idx = s.open_idx.to_u64()
+        if idx < s.rows.len() {
+            let row = s.rows[idx]
+            let video = dom_query_in(row, "video")
+            if video != 0u32 {
+                if s.near && !ctx.calm && !ctx.still {
+                    let no_src = dom_attr_str(video, "src") == ""
+                    if no_src || dom_video_paused(video) {
+                        if no_src {
+                            dom_video_src(video, dom_attr_str(row, "data-film"))
+                        }
+                        dom_video_play(video)
+                    }
+                } else if !dom_video_paused(video) {
+                    dom_video_pause(video)
+                }
+            }
+        }
+    }
+}
+
+pub fn race_event(mut s: RaceState, ctx: Ctx, cb: u32, _el: u32, target: u32, _a: f64, _b: f64, _c: f64) -> u32 needs { Js } {
+    if cb == CB_RACE_ROW && target != 0u32 {
+        if !dom_class_has(target, "open") {
+            race_open_row(mut s, target, ctx)
+        }
+    }
+    0u32
+}
+
+pub fn race_scroll(mut s: RaceState, ctx: Ctx) needs { Js } {
+    if !s.ready || s.race == 0u32 { return }
+    race_update_in(s, ctx)
+    race_update_near(mut s, ctx)
+}
+
+pub fn race_resize(mut _s: RaceState, _ctx: Ctx) {}

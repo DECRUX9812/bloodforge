@@ -1,0 +1,66 @@
+namespace oriel.core
+
+test "widget rows render three marquee rows with duplicated tiles" {
+    let html = widget_rows_html()
+    assert html.contains("<div class=\"wrow\">")
+    assert html.contains("<div class=\"wrow back\">")
+    assert html.contains("--for:110s")
+    assert html.contains("--for:126s")
+    assert html.contains("--for:118s")
+    assert html.contains("media/w/calendar.jpg")
+    assert html.contains("aria-hidden=\"true\"")
+    let count = html.split("<figure class=\"wt\"").len() - 1u64
+    assert count == 42u64
+}
+
+test "widget categories list all kinds with counts" {
+    let html = widget_cats_html()
+    assert html.contains("data-kind=\"0\"")
+    assert html.contains("Finance<i>15</i>")
+    assert html.contains("Productivity<i>16</i>")
+    assert html.contains("System<i>30</i>")
+    assert html.contains("Online and mail<i>4</i>")
+    let count = html.split("<button").len() - 1u64
+    assert count == 12u64
+}
+
+test "widget grid filters by kind" {
+    let finance = widget_grid_html(0u8)
+    assert finance.contains("Polar")
+    assert finance.contains("Stripe")
+    assert !finance.contains("Gmail")
+    let count = finance.split("<figure class=\"wg\">").len() - 1u64
+    assert count == 15u64
+    let prod = widget_grid_html(5u8)
+    assert prod.contains("Stopwatch")
+    assert prod.split("<figure class=\"wg\">").len() - 1u64 == 16u64
+    let sys = widget_grid_html(6u8)
+    assert sys.split("<figure class=\"wg\">").len() - 1u64 == 30u64
+}
+
+test "widgets json is valid and complete" {
+    let json = widgets_json()
+    assert json.starts_with("{\"kinds\":[")
+    assert json.ends_with("]}")
+    assert json.contains("\"id\":\"polar\"")
+    assert json.contains("\"name\":\"Polar\"")
+    assert json.contains("\"kind\":0")
+    assert json.contains("\"w\":848")
+    let count = json.split("{\"id\":").len() - 1u64
+    assert count == 115u64
+}
+
+test "chapter lists render every state and moment" {
+    let now = now_list_html()
+    assert now.contains("At rest")
+    assert now.contains("0:00")
+    assert now.contains("Login code")
+    assert now.contains("0:11")
+    assert now.split("<li>").len() - 1u64 == 8u64
+    let moments = moments_list_html()
+    assert moments.contains("Your day, when you rest on it")
+    assert moments.contains("A sum, in search")
+    assert moments.split("<li>").len() - 1u64 == 6u64
+    assert state_index_by_id("code") is .Some(3u64)
+    assert state_index_by_id("nope") is .None
+}
