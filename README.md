@@ -4,6 +4,15 @@
 
 Everything that runs is Blood: a Blood HTTP server renders the pages and serves the assets, and a Blood-compiled WebAssembly client drives the whole interactive landing page (lamp-wall story, pill state list, film moments, chapter cards, 115-widget wall, race rows, hero sky, liquid-metal WebGL buttons and pill rim, glide scrolling, sandbox links).
 
+## Download
+
+Prebuilt release artifacts are on the Releases page:
+
+- **Windows x86-64**: `bloodforge-windows-x86_64.zip` — extract, run `bloodforge.exe`, open http://127.0.0.1:8080/.
+- **Linux x86-64**: `bloodforge-linux-x86_64.tar.gz` — extract, run `./bloodforge-server`, open http://127.0.0.1:8080/.
+- **Static site**: `bloodforge-site-0.1.0.zip` — host anywhere, or run `powershell -ExecutionPolicy Bypass -File serve.ps1` on Windows.
+- **Wasm client**: `bloodforge.wasm`; **source**: `bloodforge-source-0.1.0.tar.gz`; checksums: `SHA256SUMS.txt`.
+
 ## Architecture
 
 ```
