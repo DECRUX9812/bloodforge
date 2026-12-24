@@ -1,0 +1,44 @@
+namespace bloodforge.app
+
+pub fn draw_bar(s: AppState, mut v: ui.View<Msg>) {
+    let p = pal(s.theme, s.accent_rgb)
+    let bar_st = v.style(ui.Style {
+        bg: .Some(p.panel)
+        border_w: 1.0
+        border: .Some(p.border)
+    })
+    let brand_st = v.style(st_text(15.0, F_BOLD, p.text))
+    let sub_st = v.style(st_text(12.0, F_REG, p.muted))
+    let stat_st = v.style(st_text(12.0, F_MONO, p.muted))
+    let mark_st = v.style(ui.Style {
+        bg: .Some(p.accent)
+        radius: 7.0
+    })
+    let mark_txt = v.style(st_text(14.0, F_BOLD, ui.Color.srgb(255u8, 255u8, 255u8, 1.0)))
+    let pill_st = v.style(st_pill(p))
+    let btn_st = v.style(st_btn(p, false))
+    let primary_st = v.style(st_btn(p, true))
+    let track = track_at(s.track_ix)
+    let pill_label = "${fmt_clock(s.clock)}  ·  ${fmt_date(s.clock)}  ·  ${track.title} - ${track.artist}  ·  Timer ${fmt_mmss(s.timer_secs)}"
+    let batt_label = if s.stats.batt >= 0i32 {
+        if s.stats.ac == 1i32 { "Battery ${s.stats.batt}% (AC)" } else { "Battery ${s.stats.batt}%" }
+    } else { "AC power" }
+    v.row("bar", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(14.0, 0.0), style: bar_st }, |mut v| {
+        v.row("left", ui.Box { gap: 8.0, align: .Center }, |mut v| {
+            v.stack("mark", ui.Box { w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, style: mark_st }, |mut v| {
+                v.text("mark_t", "B", mark_txt)
+            })
+            v.text("brand", "Bloodforge", brand_st)
+            v.text("sep", "·", sub_st)
+            v.text("active", s.active, sub_st)
+        })
+        v.button_styled("pill", pill_label, pill_st, .ToggleNow)
+        v.row("right", ui.Box { gap: 8.0, align: .Center }, |mut v| {
+            v.text("stats", "CPU ${s.stats.cpu}%  MEM ${s.stats.mem_pct}%", stat_st)
+            v.text("batt", batt_label, stat_st)
+            v.button_styled("widgets", "Widgets", btn_st, .ToggleWidgets)
+            v.button_styled("settings", "Settings", btn_st, .ToggleSettings)
+            v.button_styled("start", "Start", primary_st, .ToggleStart)
+        })
+    })
+}

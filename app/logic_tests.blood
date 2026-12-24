@@ -1,0 +1,83 @@
+namespace bloodforge.app
+
+test "clock and date formatting" {
+    let t = ClockTime { year: 2026i32, month: 12i32, day: 24i32, hour: 0i32, minute: 2i32, second: 7i32, weekday: 4i32 }
+    assert fmt_clock(t) == "00:02"
+    assert fmt_clock_sec(t) == "00:02:07"
+    assert fmt_date(t) == "Thu, Dec 24"
+    assert fmt_date_long(t) == "Thursday, December 24, 2026"
+    assert fmt_month_year(t) == "December 2026"
+    assert pad2(9i32) == "09"
+    assert pad2(12i32) == "12"
+}
+
+test "duration formatting" {
+    assert fmt_mmss(0i32) == "00:00"
+    assert fmt_mmss(59i32) == "00:59"
+    assert fmt_mmss(1500i32) == "25:00"
+    assert fmt_mmss(3661i32) == "1:01:01"
+    assert fmt_uptime(59i32) == "0m"
+    assert fmt_uptime(3600i32) == "1h 0m"
+    assert fmt_uptime(90000i32) == "1d 1h 0m"
+}
+
+test "calendar math" {
+    assert is_leap(2024i32)
+    assert !is_leap(2026i32)
+    assert !is_leap(1900i32)
+    assert is_leap(2000i32)
+    assert days_in_month(2026i32, 2i32) == 28i32
+    assert days_in_month(2024i32, 2i32) == 29i32
+    assert days_in_month(2026i32, 12i32) == 31i32
+    assert first_weekday(2026i32, 12i32) == 2i32
+    let cells = calendar_cells(2026i32, 12i32)
+    assert cells.len() == 42u64
+    assert cells[0u64] == 0i32
+    assert cells[2u64] == 1i32
+    assert cells[32u64] == 31i32
+}
+
+test "app filtering and initials" {
+    let apps: Vec<AppEntry> = []
+    apps.push(AppEntry { name: "Notepad", path: "notepad.exe", kind: 3i32 })
+    apps.push(AppEntry { name: "Calculator", path: "calc.exe", kind: 3i32 })
+    apps.push(AppEntry { name: "File Explorer", path: "explorer.exe", kind: 3i32 })
+    assert filter_apps(apps, "").len() == 3u64
+    assert filter_apps(apps, "note").len() == 1u64
+    assert filter_apps(apps, "NOTE").len() == 1u64
+    assert filter_apps(apps, "explorer").len() == 1u64
+    assert filter_apps(apps, "zzz").len() == 0u64
+    assert app_initial("notepad") == "N"
+    assert app_initial("Calculator") == "C"
+    assert app_initial("7-Zip") == "7"
+    assert app_initial("") == "?"
+    assert app_kind_label(0i32) == "Shortcut"
+    assert app_kind_label(3i32) == "Built-in"
+}
+
+test "settings round trip" {
+    let s = Settings { light: true, accent: 3u64, hide_taskbar: true }
+    let text = format_settings(s)
+    let back = parse_settings(text)
+    assert back.light
+    assert back.accent == 3u64
+    assert back.hide_taskbar
+    let d = parse_settings("")
+    assert !d.light
+    assert d.accent == 0u64
+    assert !d.hide_taskbar
+    let bad = parse_settings("accent=99\ntheme=light\n")
+    assert bad.accent == 0u64
+    assert bad.light
+}
+
+test "demo data and tracks" {
+    assert demo_messages().len() == 3u64
+    assert demo_codes().len() == 2u64
+    assert demo_meetings().len() == 2u64
+    assert demo_files().len() == 3u64
+    assert track_at(0u64).title == "Ember Lines"
+    assert track_at(1u64).title == "Night Shift"
+    assert track_at(4u64).title == "Ember Lines"
+    assert track_at(3u64).len == 198i32
+}

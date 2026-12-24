@@ -1,0 +1,478 @@
+namespace bloodforge.app
+
+@derive(Copy, Eq, Show)
+pub enum Win { Bar, Start, Switcher, Widgets, Now, Settings }
+
+@derive(Eq, Show)
+pub enum Msg {
+    Poll
+    Tick
+    Sec
+    FocusSearch
+    ToggleStart
+    CloseStart
+    SetQuery(str)
+    SelectApp(u64)
+    SelectNext
+    SelectPrev
+    LaunchApp(u64)
+    LaunchPath(str)
+    SwitchNext
+    SwitchPrev
+    SwitchCommit
+    SwitchCancel
+    ToggleWidgets
+    ToggleNow
+    ToggleSettings
+    ClosePanels
+    SetTheme(u64)
+    SetAccent(u64)
+    ToggleTaskbar
+    TogglePlay
+    NextTrack
+    PrevTrack
+    MediaKey(i32)
+    TimerToggle
+    TimerReset
+    TimerAdd(i32)
+    SetNote(str)
+    SetWidgetTab(u64)
+    SetNowTab(u64)
+    CopyCode(str)
+    Lock
+    Quit
+    CloseWindow(u64)
+    ActivateWindow(u64)
+    RefreshApps
+    RefreshWindows
+    Noop
+}
+
+pub struct AppState {
+    theme: ui.tokens.Theme = ui.tokens.Theme.Dark
+    accent_rgb: u32 = 0xFF5C38u32
+    start_open: bool = false
+    switcher_open: bool = false
+    widgets_open: bool = false
+    now_open: bool = false
+    settings_open: bool = false
+    query: str = ""
+    start_sel: u64 = 0u64
+    apps: Vec<AppEntry> = []
+    windows: Vec<WinEntry> = []
+    switch_sel: u64 = 0u64
+    clock: ClockTime = ClockTime {}
+    stats: SysStats = SysStats {}
+    active: str = ""
+    track_ix: u64 = 0u64
+    playing: bool = true
+    media_pos: i32 = 42i32
+    timer_running: bool = false
+    timer_secs: i32 = 1500i32
+    timer_total: i32 = 1500i32
+    note: str = ""
+    widget_tab: u64 = 0u64
+    now_tab: u64 = 0u64
+    hide_taskbar: bool = false
+    copied_code: str = ""
+    copied_ticks: u64 = 0u64
+    screen_w: f32 = 1920.0
+    screen_h: f32 = 1080.0
+    scale: f32 = 1.0
+    ticks: u64 = 0u64
+    code_secs: i32 = 312i32
+    code2_secs: i32 = 48i32
+    msg_ix: u64 = 0u64
+    weather_c: i32 = -6i32
+}
+
+fn save_prefs(s: AppState) needs { Forge } {
+    let cfg = Settings {
+        light: s.theme is ui.tokens.Theme.Light
+        accent: swatch_index(s.accent_rgb)
+        hide_taskbar: s.hide_taskbar
+    }
+    let _ = save_settings(format_settings(cfg))
+}
+
+fn open_start(mut s: AppState, mut cmds: ui.Cmds<Msg>) {
+    s.start_open = true
+    s.query = ""
+    s.start_sel = 0u64
+    s.widgets_open = false
+    s.now_open = false
+    s.settings_open = false
+    cmds.after(std.time.millis(90), .FocusSearch)
+}
+
+fn close_start(mut s: AppState) {
+    s.start_open = false
+    s.query = ""
+}
+
+fn open_switcher(mut s: AppState) needs { Forge } {
+    s.windows = read_windows()
+    s.switcher_open = true
+    s.start_open = false
+    s.widgets_open = false
+    s.now_open = false
+    s.settings_open = false
+    let n = s.windows.len()
+    s.switch_sel = if n > 1u64 { 1u64 } else { 0u64 }
+    Forge.forge_set_switcher_active(1i32)
+}
+
+fn cycle_switcher(mut s: AppState, forward: bool) {
+    let n = s.windows.len()
+    if n == 0u64 { return }
+    if forward {
+        s.switch_sel = (s.switch_sel + 1u64) % n
+    } else {
+        s.switch_sel = if s.switch_sel == 0u64 { n - 1u64 } else { s.switch_sel - 1u64 }
+    }
+}
+
+fn commit_switcher(mut s: AppState) needs { Forge } {
+    if !s.switcher_open { return }
+    if s.windows.len() > 0u64 && s.switch_sel < s.windows.len() {
+        Forge.forge_window_activate(s.windows[s.switch_sel].hwnd)
+    }
+    s.switcher_open = false
+    Forge.forge_set_switcher_active(0i32)
+}
+
+fn cancel_switcher(mut s: AppState) needs { Forge } {
+    s.switcher_open = false
+    Forge.forge_set_switcher_active(0i32)
+}
+
+fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Forge } {
+    match move msg {
+        .Noop => ()
+        .Quit => cmds.quit()
+        .Lock => Forge.forge_lock_workstation()
+        .Poll => {
+            let ev = Forge.forge_poll_event()
+            while ev != EV_NONE {
+                if ev == EV_WIN_TAP {
+                    if s.start_open { close_start(mut s) } else { open_start(mut s, mut cmds) }
+                } else if ev == EV_ALT_TAB {
+                    if !s.switcher_open { open_switcher(mut s) } else { cycle_switcher(mut s, true) }
+                } else if ev == EV_ALT_TAB_BACK {
+                    if !s.switcher_open { open_switcher(mut s) } else { cycle_switcher(mut s, false) }
+                } else if ev == EV_ALT_UP {
+                    if s.switcher_open { commit_switcher(mut s) }
+                } else if ev == EV_ESC {
+                    if s.switcher_open { cancel_switcher(mut s) }
+                    else if s.start_open { close_start(mut s) }
+                    else if s.widgets_open { s.widgets_open = false }
+                    else if s.now_open { s.now_open = false }
+                    else if s.settings_open { s.settings_open = false }
+                } else if ev == EV_ENTER {
+                    if s.switcher_open { commit_switcher(mut s) }
+                } else if ev == EV_NEXT {
+                    if s.switcher_open { cycle_switcher(mut s, true) }
+                } else if ev == EV_PREV {
+                    if s.switcher_open { cycle_switcher(mut s, false) }
+                }
+                ev = Forge.forge_poll_event()
+            }
+        }
+        .Tick => {
+            s.clock = read_clock()
+            s.stats = read_stats()
+            let a = active_title()
+            if a != "" { s.active = a }
+            if s.playing {
+                let t = track_at(s.track_ix)
+                s.media_pos += 1i32
+                if s.media_pos >= t.len {
+                    s.media_pos = 0i32
+                    s.track_ix = (s.track_ix + 1u64) % 4u64
+                }
+            }
+            s.ticks += 1u64
+            if s.ticks % 8u64 == 0u64 && s.switcher_open {
+                s.windows = read_windows()
+                if s.windows.len() == 0u64 { s.switch_sel = 0u64 }
+                else if s.switch_sel >= s.windows.len() { s.switch_sel = s.windows.len() - 1u64 }
+            }
+            if s.copied_ticks > 0u64 {
+                s.copied_ticks -= 1u64
+                if s.copied_ticks == 0u64 { s.copied_code = "" }
+            }
+        }
+        .Sec => {
+            if s.timer_running {
+                s.timer_secs -= 1i32
+                if s.timer_secs <= 0i32 {
+                    s.timer_secs = 0i32
+                    s.timer_running = false
+                }
+            }
+            if s.code_secs > 0i32 { s.code_secs -= 1i32 }
+            if s.code2_secs > 0i32 { s.code2_secs -= 1i32 }
+        }
+        .FocusSearch => {
+            if s.start_open { cmds.focus(ui.key("start").child("search")) }
+        }
+        .ToggleStart => {
+            if s.start_open { close_start(mut s) } else { open_start(mut s, mut cmds) }
+        }
+        .CloseStart => close_start(mut s)
+        .SetQuery(q) => {
+            s.query = q
+            s.start_sel = 0u64
+        }
+        .SelectApp(i) => { s.start_sel = i }
+        .SelectNext => {
+            let n = filter_apps(s.apps, s.query).len()
+            if n > 0u64 { s.start_sel = (s.start_sel + 1u64) % n }
+        }
+        .SelectPrev => {
+            let n = filter_apps(s.apps, s.query).len()
+            if n > 0u64 { s.start_sel = if s.start_sel == 0u64 { n - 1u64 } else { s.start_sel - 1u64 } }
+        }
+        .LaunchApp(i) => {
+            let list = filter_apps(s.apps, s.query)
+            if i < list.len() {
+                let _ = launch_path(list[i].path)
+            }
+            close_start(mut s)
+        }
+        .LaunchPath(p) => {
+            let _ = launch_path(p)
+            close_start(mut s)
+        }
+        .SwitchNext => { if s.switcher_open { cycle_switcher(mut s, true) } }
+        .SwitchPrev => { if s.switcher_open { cycle_switcher(mut s, false) } }
+        .SwitchCommit => commit_switcher(mut s)
+        .SwitchCancel => cancel_switcher(mut s)
+        .ToggleWidgets => {
+            s.widgets_open = !s.widgets_open
+            s.start_open = false
+            s.now_open = false
+            s.settings_open = false
+        }
+        .ToggleNow => {
+            s.now_open = !s.now_open
+            s.start_open = false
+            s.widgets_open = false
+            s.settings_open = false
+        }
+        .ToggleSettings => {
+            s.settings_open = !s.settings_open
+            s.start_open = false
+            s.widgets_open = false
+            s.now_open = false
+        }
+        .ClosePanels => {
+            s.start_open = false
+            s.widgets_open = false
+            s.now_open = false
+            s.settings_open = false
+        }
+        .SetTheme(i) => {
+            s.theme = if i == 0u64 { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
+            save_prefs(s)
+        }
+        .SetAccent(i) => {
+            s.accent_rgb = accent_for_index(i)
+            save_prefs(s)
+        }
+        .ToggleTaskbar => {
+            s.hide_taskbar = !s.hide_taskbar
+            Forge.forge_taskbar_show(if s.hide_taskbar { 0i32 } else { 1i32 })
+            save_prefs(s)
+        }
+        .TogglePlay => {
+            s.playing = !s.playing
+            Forge.forge_media_key(0i32)
+        }
+        .NextTrack => {
+            s.track_ix = (s.track_ix + 1u64) % 4u64
+            s.media_pos = 0i32
+            Forge.forge_media_key(1i32)
+        }
+        .PrevTrack => {
+            s.track_ix = if s.track_ix == 0u64 { 3u64 } else { s.track_ix - 1u64 }
+            s.media_pos = 0i32
+            Forge.forge_media_key(2i32)
+        }
+        .MediaKey(k) => Forge.forge_media_key(k)
+        .TimerToggle => {
+            if s.timer_secs <= 0i32 { s.timer_secs = s.timer_total }
+            s.timer_running = !s.timer_running
+        }
+        .TimerReset => {
+            s.timer_running = false
+            s.timer_secs = s.timer_total
+        }
+        .TimerAdd(n) => {
+            s.timer_total += n
+            if s.timer_total < 60i32 { s.timer_total = 60i32 }
+            s.timer_secs = s.timer_total
+            s.timer_running = false
+        }
+        .SetNote(t) => { s.note = t }
+        .SetWidgetTab(i) => { s.widget_tab = i }
+        .SetNowTab(i) => { s.now_tab = i }
+        .CopyCode(c) => {
+            copy_text(c)
+            s.copied_code = c
+            s.copied_ticks = 6u64
+        }
+        .CloseWindow(h) => {
+            Forge.forge_window_close(h)
+            s.windows = read_windows()
+        }
+        .ActivateWindow(h) => {
+            Forge.forge_window_activate(h)
+            s.switcher_open = false
+            Forge.forge_set_switcher_active(0i32)
+        }
+        .RefreshApps => { s.apps = read_apps() }
+        .RefreshWindows => { s.windows = read_windows() }
+    }
+}
+
+fn shell(s: AppState, mut sh: ui.app.Shell<Win, Msg>) {
+    let bar_w = s.screen_w
+    sh.window_with(.Bar, "Bloodforge Bar", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(bar_w, 48.0)
+            origin: .Some(ui.app.Point.new(0.0, 0.0))
+            focus: ui.PanelFocus.NonActivating
+            close: ui.app.ClosePolicy.Hide
+            visible: true
+        }
+        theme: s.theme
+    })
+    let sw: f32 = 660.0
+    let shh: f32 = 640.0
+    sh.window_with(.Start, "Bloodforge Start", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(sw, shh)
+            origin: .Some(ui.app.Point.new((s.screen_w - sw) * 0.5, 64.0))
+            focus: ui.PanelFocus.Activating
+            close: ui.app.ClosePolicy.Hide
+            visible: s.start_open
+        }
+        theme: s.theme
+    })
+    let ww: f32 = 940.0
+    let wh: f32 = 580.0
+    sh.window_with(.Switcher, "Bloodforge Switcher", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(ww, wh)
+            origin: .Some(ui.app.Point.new((s.screen_w - ww) * 0.5, (s.screen_h - wh) * 0.5))
+            focus: ui.PanelFocus.Activating
+            close: ui.app.ClosePolicy.Hide
+            visible: s.switcher_open
+        }
+        theme: s.theme
+    })
+    let gw: f32 = 430.0
+    let gh: f32 = 680.0
+    sh.window_with(.Widgets, "Bloodforge Widgets", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(gw, gh)
+            origin: .Some(ui.app.Point.new(s.screen_w - gw - 12.0, 60.0))
+            focus: ui.PanelFocus.Activating
+            close: ui.app.ClosePolicy.Hide
+            visible: s.widgets_open
+        }
+        theme: s.theme
+    })
+    let nw: f32 = 450.0
+    let nh: f32 = 620.0
+    sh.window_with(.Now, "Bloodforge Now", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(nw, nh)
+            origin: .Some(ui.app.Point.new((s.screen_w - nw) * 0.5, 60.0))
+            focus: ui.PanelFocus.Activating
+            close: ui.app.ClosePolicy.Hide
+            visible: s.now_open
+        }
+        theme: s.theme
+    })
+    let tw: f32 = 500.0
+    let th: f32 = 640.0
+    sh.window_with(.Settings, "Bloodforge Settings", ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.app.Size.new(tw, th)
+            origin: .Some(ui.app.Point.new((s.screen_w - tw) * 0.5, 60.0))
+            focus: ui.PanelFocus.Activating
+            close: ui.app.ClosePolicy.Hide
+            visible: s.settings_open
+        }
+        theme: s.theme
+    })
+    sh.on_quit(.Quit)
+    sh.every("poll", std.time.millis(16), .Poll)
+    sh.every("tick", std.time.millis(250), .Tick)
+    sh.every("sec", std.time.millis(1000), .Sec)
+}
+
+fn draw_window(w: Win, s: AppState, mut v: ui.View<Msg>) {
+    match w {
+        .Bar => draw_bar(s, mut v)
+        .Start => draw_start(s, mut v)
+        .Switcher => draw_switcher(s, mut v)
+        .Widgets => draw_widgets(s, mut v)
+        .Now => draw_now(s, mut v)
+        .Settings => draw_settings(s, mut v)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, Forge } {
+        let r = ui.app.Runner.open<Win, Msg>()
+        defer r.close()
+        r.set_quit_policy(ui.app.QuitPolicy.Explicit)
+        let sans = font_family(false)
+        let mono = font_family(true)
+        if sans != "" {
+            r.font(F_REG, sans, 0u8)
+            r.font(F_MED, sans, 1u8)
+            r.font(F_SEMI, sans, 2u8)
+            r.font(F_BOLD, sans, 3u8)
+            r.font(F_LIGHT, sans, 0u8)
+        }
+        if mono != "" {
+            r.font(F_MONO, mono, 0u8)
+            r.font(F_TAB, mono, 0u8)
+        }
+        let s = AppState {}
+        let (sw, sh, sc) = screen_size()
+        s.screen_w = sw
+        s.screen_h = sh
+        s.scale = sc
+        s.apps = read_apps()
+        let raw = load_settings()
+        let cfg = parse_settings(raw)
+        s.theme = if cfg.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
+        s.accent_rgb = accent_for_index(cfg.accent)
+        s.hide_taskbar = cfg.hide_taskbar
+        if raw == "" {
+            let sys_accent = Forge.forge_accent_color()
+            if sys_accent != 0i32 {
+                let rgb = sys_accent.to_u32() & 0xFFFFFFu32
+                if rgb != 0u32 { s.accent_rgb = rgb }
+            }
+        }
+        if s.hide_taskbar { Forge.forge_taskbar_show(0i32) }
+        let _ = Forge.forge_hook_install()
+        defer {
+            Forge.forge_hook_uninstall()
+            if s.hide_taskbar { Forge.forge_taskbar_show(1i32) }
+        }
+        s.clock = read_clock()
+        s.stats = read_stats()
+        let a0 = active_title()
+        s.active = if a0 == "" { "Desktop" } else { a0 }
+        while r.next(mut s, shell, draw_window, |mut s, move msg, mut cmds| { handle_msg(mut s, move msg, mut cmds) }) {
+        }
+        return 0u8
+    }
+}

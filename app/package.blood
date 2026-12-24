@@ -1,0 +1,18 @@
+Package {
+    name: "bloodforge.app"
+    version: "0.1.0"
+    entry: "bloodforge.app.main"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["forge_*"]
+        windows: Link {
+            c_sources: ["win/forge_win.c"]
+            include_dirs: ["win"]
+            c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE"]
+            libs: ["user32", "gdi32", "shell32", "advapi32", "dwmapi", "ole32", "dwrite"]
+        }
+    } }
+}

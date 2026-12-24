@@ -1,0 +1,166 @@
+namespace bloodforge.app
+
+fn meter(mut v: ui.View<Msg>, key: str, pct: i32, color: ui.Color, p: Pal) {
+    let clamped = if pct < 0i32 { 0i32 } else if pct > 100i32 { 100i32 } else { pct }
+    let w = 360.0 * (clamped.to_f32() / 100.0)
+    let track_st = v.style(ui.Style { bg: .Some(p.panel3), radius: 4.0 })
+    let fill_st = v.style(ui.Style { bg: .Some(color), radius: 4.0 })
+    v.stack("${key}_track", ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 8.0 }, style: track_st }, |mut v| {
+        v.rect("${key}_fill", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 8.0 }, style: fill_st })
+    })
+}
+
+pub fn draw_widgets(s: AppState, mut v: ui.View<Msg>) {
+    let p = pal(s.theme, s.accent_rgb)
+    let root_st = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(18.0, 16.0) })
+    let title_st = v.style(st_text(20.0, F_BOLD, p.text))
+    let sub_st = v.style(st_text(12.0, F_REG, p.muted))
+    let big_st = v.style(st_text(40.0, F_BOLD, p.text))
+    let h2_st = v.style(st_text(15.0, F_SEMI, p.text))
+    let body_st = v.style(st_text(13.0, F_REG, p.text))
+    let mono_st = v.style(st_text(13.0, F_MONO, p.text))
+    let card_st = v.style(st_card(p, 12.0))
+    let card2_st = v.style(st_card2(p, 12.0))
+    let ghost_st = v.style(st_ghost(p))
+    let btn_st = v.style(st_btn(p, false))
+    let primary_st = v.style(st_btn(p, true))
+    let field_st = v.style(st_field(p))
+    let track = track_at(s.track_ix)
+    v.col("widgets", ui.Box { w: .Fill, h: .Fill, gap: 12.0, style: root_st }, |mut v| {
+        v.key(.Escape, ui.Mods {}, .ToggleWidgets)
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            v.col("head_l", ui.Box { gap: 2.0, h: .Hug }, |mut v| {
+                v.text("title", "Widgets", title_st)
+                v.text("sub", "Clock, system, calendar and notes", sub_st)
+            })
+            v.button_styled("close", "Close", ghost_st, .ToggleWidgets)
+        })
+        ui.kit.segments(mut v, "wtabs", ["Clock", "System", "Calendar", "Notes"], s.widget_tab, 380.0, s.theme, |i| .SetWidgetTab(i))
+        v.scroll("wbody", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }, |mut v| {
+            if s.widget_tab == 0u64 {
+                v.col("clock_card", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card_st }, |mut v| {
+                    v.text("big", fmt_clock_sec(s.clock), big_st)
+                    v.text("date", fmt_date_long(s.clock), body_st)
+                    v.text("tz", "Local time · ${s.scale}x display scale", sub_st)
+                })
+                v.col("weather_card", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card_st }, |mut v| {
+                    v.row("wrow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("wtitle", "Weather", h2_st)
+                        v.text("wdemo", "demo", sub_st)
+                    })
+                    v.text("wtemp", "${s.weather_c}°C · Light snow", body_st)
+                    v.text("whilo", "High -3°C · Low -11°C · Saskatoon", sub_st)
+                })
+                v.col("timer_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+                    v.row("trow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("ttitle", "Timer", h2_st)
+                        v.text("tval", fmt_mmss(s.timer_secs), mono_st)
+                    })
+                    v.row("tbtns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                        v.button_styled("tminus", "-5m", btn_st, .TimerAdd(-300i32))
+                        v.button_styled("ttoggle", if s.timer_running { "Pause" } else { "Start" }, primary_st, .TimerToggle)
+                        v.button_styled("treset", "Reset", btn_st, .TimerReset)
+                        v.button_styled("tplus", "+5m", btn_st, .TimerAdd(300i32))
+                    })
+                })
+                v.col("media_card", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card_st }, |mut v| {
+                    v.row("mrow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("mtitle", "Now playing", h2_st)
+                        v.text("mpos", "${fmt_mmss(s.media_pos)} / ${fmt_mmss(track.len)}", sub_st)
+                    })
+                    v.text("mtrack", "${track.title} - ${track.artist}", body_st)
+                    v.row("mbtns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                        v.button_styled("mprev", "Prev", btn_st, .PrevTrack)
+                        v.button_styled("mplay", if s.playing { "Pause" } else { "Play" }, primary_st, .TogglePlay)
+                        v.button_styled("mnext", "Next", btn_st, .NextTrack)
+                    })
+                })
+            } else if s.widget_tab == 1u64 {
+                v.col("sys_card", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: card_st }, |mut v| {
+                    v.row("crow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("ctitle", "CPU", h2_st)
+                        v.text("cval", "${s.stats.cpu}%", mono_st)
+                    })
+                    meter(mut v, "cpu", s.stats.cpu, p.accent, p)
+                    v.row("mrow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("mtitle", "Memory", h2_st)
+                        v.text("mval", "${s.stats.mem_pct}% · ${s.stats.mem_used} / ${s.stats.mem_total} MB", mono_st)
+                    })
+                    meter(mut v, "mem", s.stats.mem_pct, p.good, p)
+                    v.row("brow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("btitle", "Battery", h2_st)
+                        v.text("bval", if s.stats.batt >= 0i32 { "${s.stats.batt}%${if s.stats.ac == 1i32 { " · charging" } else { "" }}" } else { "AC power" }, mono_st)
+                    })
+                    if s.stats.batt >= 0i32 { meter(mut v, "batt", s.stats.batt, p.warn, p) }
+                    v.text("uptime", "Uptime ${fmt_uptime(s.stats.uptime)}", sub_st)
+                    v.text("active", "Foreground: ${s.active}", sub_st)
+                })
+                v.row("sysbtns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                    v.button_styled("refresh", "Refresh", btn_st, .RefreshWindows)
+                    v.button_styled("settings", "Open settings", btn_st, .ToggleSettings)
+                })
+            } else if s.widget_tab == 2u64 {
+                let cells = calendar_cells(s.clock.year, s.clock.month)
+                let day_st = v.style(st_text(13.0, F_MED, p.text))
+                let dim_st = v.style(st_text(13.0, F_REG, p.muted))
+                let today_st = v.style(ui.Style {
+                    bg: .Some(p.accent)
+                    color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0))
+                    radius: 8.0
+                    font: ui.Font.sized(13.0, F_BOLD)
+                })
+                let cell_st = v.style(ui.Style {})
+                v.col("cal_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+                    v.row("cal_head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("cal_title", fmt_month_year(s.clock), h2_st)
+                        v.text("cal_today", "Today ${s.clock.day}", sub_st)
+                    })
+                    v.row("cal_dow", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+                        for d in WEEKDAYS {
+                            v.stack("dow_${d}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center }, |mut v| {
+                                v.text("dowt_${d}", d, sub_st)
+                            })
+                        }
+                    })
+                    let row_ix: u64 = 0u64
+                    while row_ix < 6u64 {
+                        v.row("cal_row_${row_ix}", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+                            let col_ix: u64 = 0u64
+                            while col_ix < 7u64 {
+                                let idx = row_ix * 7u64 + col_ix
+                                let day = if idx < cells.len() { cells[idx] } else { 0i32 }
+                                if day == 0i32 {
+                                    v.stack("cal_e_${idx}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 34.0 } }, |mut v| {
+                                        v.text("cal_et_${idx}", " ", dim_st)
+                                    })
+                                } else if day == s.clock.day {
+                                    v.stack("cal_t_${idx}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: today_st }, |mut v| {
+                                        v.text("cal_tt_${idx}", "${day}", today_st)
+                                    })
+                                } else {
+                                    v.stack("cal_d_${idx}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: cell_st }, |mut v| {
+                                        v.text("cal_dt_${idx}", "${day}", day_st)
+                                    })
+                                }
+                                col_ix += 1u64
+                            }
+                        })
+                        row_ix += 1u64
+                    }
+                })
+            } else {
+                v.col("note_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+                    v.text("ntitle", "Quick note", h2_st)
+                    v.field("note", "Write a quick note…", s.note, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 40.0 }, style: field_st }, |move t| .SetNote(t))
+                    v.text("npreview", if s.note == "" { "Your note appears here." } else { s.note }, body_st)
+                    v.text("nhint", "Notes stay in memory for this session.", sub_st)
+                })
+                v.col("about_card", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card2_st }, |mut v| {
+                    v.text("atitle", "Bloodforge", h2_st)
+                    v.text("abody", "A taskbar, Start menu and Alt+Tab replacement for Windows 11, written in Blood.", body_st)
+                    v.text("aver", "v0.1.0 · Win key opens Start · Alt+Tab switches windows", sub_st)
+                })
+            }
+        })
+    })
+}

@@ -1,0 +1,254 @@
+namespace bloodforge.app
+
+pub const WEEKDAYS: [str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+pub const WEEKDAYS_LONG: [str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+pub const MONTHS: [str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+pub const MONTHS_LONG: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+pub fn pad2(n: i32) -> str {
+    if n < 10i32 { "0${n}" } else { "${n}" }
+}
+
+pub fn fmt_clock(t: ClockTime) -> str {
+    "${pad2(t.hour)}:${pad2(t.minute)}"
+}
+
+pub fn fmt_clock_sec(t: ClockTime) -> str {
+    "${pad2(t.hour)}:${pad2(t.minute)}:${pad2(t.second)}"
+}
+
+pub fn weekday_name(w: i32) -> str {
+    if w >= 0i32 && w < 7i32 { WEEKDAYS[w.to_u64()] } else { "" }
+}
+
+pub fn weekday_long(w: i32) -> str {
+    if w >= 0i32 && w < 7i32 { WEEKDAYS_LONG[w.to_u64()] } else { "" }
+}
+
+pub fn month_name(m: i32) -> str {
+    if m >= 1i32 && m <= 12i32 { MONTHS[(m - 1i32).to_u64()] } else { "" }
+}
+
+pub fn month_long(m: i32) -> str {
+    if m >= 1i32 && m <= 12i32 { MONTHS_LONG[(m - 1i32).to_u64()] } else { "" }
+}
+
+pub fn fmt_date(t: ClockTime) -> str {
+    "${weekday_name(t.weekday)}, ${month_name(t.month)} ${t.day}"
+}
+
+pub fn fmt_date_long(t: ClockTime) -> str {
+    "${weekday_long(t.weekday)}, ${month_long(t.month)} ${t.day}, ${t.year}"
+}
+
+pub fn fmt_month_year(t: ClockTime) -> str {
+    "${month_long(t.month)} ${t.year}"
+}
+
+pub fn fmt_mmss(secs: i32) -> str {
+    let s = if secs < 0i32 { 0i32 } else { secs }
+    let h = s / 3600i32
+    let m = (s % 3600i32) / 60i32
+    let r = s % 60i32
+    if h > 0i32 { "${h}:${pad2(m)}:${pad2(r)}" } else { "${pad2(m)}:${pad2(r)}" }
+}
+
+pub fn fmt_uptime(secs: i32) -> str {
+    let s = if secs < 0i32 { 0i32 } else { secs }
+    let d = s / 86400i32
+    let h = (s % 86400i32) / 3600i32
+    let m = (s % 3600i32) / 60i32
+    if d > 0i32 { "${d}d ${h}h ${m}m" } else if h > 0i32 { "${h}h ${m}m" } else { "${m}m" }
+}
+
+pub fn is_leap(year: i32) -> bool {
+    (year % 4i32 == 0i32 && year % 100i32 != 0i32) || year % 400i32 == 0i32
+}
+
+pub fn days_in_month(year: i32, month: i32) -> i32 {
+    match month {
+        1i32 => 31i32
+        2i32 => if is_leap(year) { 29i32 } else { 28i32 }
+        3i32 => 31i32
+        4i32 => 30i32
+        5i32 => 31i32
+        6i32 => 30i32
+        7i32 => 31i32
+        8i32 => 31i32
+        9i32 => 30i32
+        10i32 => 31i32
+        11i32 => 30i32
+        12i32 => 31i32
+        _ => 30i32
+    }
+}
+
+pub fn first_weekday(year: i32, month: i32) -> i32 {
+    let y = if month < 3i32 { year - 1i32 } else { year }
+    let m = if month < 3i32 { month + 12i32 } else { month }
+    let k = y % 100i32
+    let j = y / 100i32
+    let h = (1i32 + (13i32 * (m + 1i32)) / 5i32 + k + k / 4i32 + j / 4i32 + 5i32 * j) % 7i32
+    (h + 6i32) % 7i32
+}
+
+pub fn calendar_cells(year: i32, month: i32) -> Vec<i32> {
+    let out: Vec<i32> = []
+    let lead = first_weekday(year, month)
+    let dim = days_in_month(year, month)
+    let i: i32 = 0i32
+    while i < lead {
+        out.push(0i32)
+        i += 1i32
+    }
+    let d: i32 = 1i32
+    while d <= dim {
+        out.push(d)
+        d += 1i32
+    }
+    while out.len() < 42u64 {
+        out.push(0i32)
+    }
+    out
+}
+
+pub fn filter_apps(apps: Vec<AppEntry>, query: str) -> Vec<AppEntry> {
+    let q = std.text.lower(std.text.trim(query))
+    let out: Vec<AppEntry> = []
+    if q == "" {
+        for a in apps { out.push(a.clone()) }
+        return out
+    }
+    for a in apps {
+        if std.text.contains(std.text.lower(a.name), q) || std.text.contains(std.text.lower(a.path), q) {
+            out.push(a.clone())
+        }
+    }
+    out
+}
+
+pub fn app_initial(name: str) -> str {
+    let t = std.text.trim(name)
+    if t.len() == 0u64 { return "?" }
+    let b = std.text.byte(t, 0u64)
+    if b >= 97u8 && b <= 122u8 { return std.text.from_scalar((b - 32u8).to_u32()) }
+    if b >= 65u8 && b <= 90u8 { return std.text.from_scalar(b.to_u32()) }
+    if b >= 48u8 && b <= 57u8 { return std.text.from_scalar(b.to_u32()) }
+    "?"
+}
+
+pub const APP_COLORS: [u32; 8] = [0xFF5C38u32, 0x8B5CF6u32, 0x22D3EEu32, 0x34D399u32, 0xF5A524u32, 0xFB7185u32, 0x60A5FAu32, 0xA78BFAu32]
+
+pub fn app_color(name: str) -> u32 {
+    let h: u64 = 0u64
+    let i: u64 = 0u64
+    let n = name.len()
+    while i < n {
+        h = (h * 31u64 + std.text.byte(name, i).to_u64()) % 1000003u64
+        i += 1u64
+    }
+    APP_COLORS[h % 8u64]
+}
+
+pub struct Track {
+    title: str = ""
+    artist: str = ""
+    album: str = ""
+    len: i32 = 0i32
+}
+
+pub fn track_at(ix: u64) -> Track {
+    match ix % 4u64 {
+        0u64 => Track { title: "Ember Lines", artist: "Bloodforge Radio", album: "Reforged", len: 214i32 }
+        1u64 => Track { title: "Night Shift", artist: "The Taskbar Club", album: "Pinned", len: 187i32 }
+        2u64 => Track { title: "Glass Panes", artist: "Alt Tab Trio", album: "Switcher", len: 243i32 }
+        _ => Track { title: "Start Menu", artist: "Windows 11 Dreams", album: "Shell", len: 198i32 }
+    }
+}
+
+pub struct MessageItem {
+    from: str = ""
+    text: str = ""
+    when: str = ""
+}
+
+pub fn demo_messages() -> Vec<MessageItem> {
+    let out: Vec<MessageItem> = []
+    out.push(MessageItem { from: "Maya", text: "Build is green — shipping the release now.", when: "2m" })
+    out.push(MessageItem { from: "Devon", text: "Can you review the Alt+Tab overlay?", when: "14m" })
+    out.push(MessageItem { from: "Priya", text: "Timer for the standup is set.", when: "1h" })
+    out
+}
+
+pub struct CodeItem {
+    service: str = ""
+    code: str = ""
+    secs: i32 = 0i32
+}
+
+pub fn demo_codes() -> Vec<CodeItem> {
+    let out: Vec<CodeItem> = []
+    out.push(CodeItem { service: "GitHub", code: "482 917", secs: 312i32 })
+    out.push(CodeItem { service: "Discord", code: "905 331", secs: 48i32 })
+    out
+}
+
+pub struct MeetingItem {
+    title: str = ""
+    when: str = ""
+    room: str = ""
+}
+
+pub fn demo_meetings() -> Vec<MeetingItem> {
+    let out: Vec<MeetingItem> = []
+    out.push(MeetingItem { title: "Design review", when: "10:30", room: "Studio A" })
+    out.push(MeetingItem { title: "Release sync", when: "14:00", room: "Huddle" })
+    out
+}
+
+pub struct FileItem {
+    name: str = ""
+    size: str = ""
+    pct: i32 = 0i32
+}
+
+pub fn demo_files() -> Vec<FileItem> {
+    let out: Vec<FileItem> = []
+    out.push(FileItem { name: "bloodforge-setup.exe", size: "1.4 MB", pct: 100i32 })
+    out.push(FileItem { name: "design-review.pdf", size: "8.2 MB", pct: 64i32 })
+    out.push(FileItem { name: "release-notes.md", size: "12 KB", pct: 100i32 })
+    out
+}
+
+@derive(Copy)
+pub struct Settings {
+    light: bool = false
+    accent: u64 = 0u64
+    hide_taskbar: bool = false
+}
+
+pub fn parse_settings(text: str) -> Settings {
+    let s = Settings {}
+    for line in text.split("\n") {
+        let l = std.text.trim(line)
+        if std.text.starts_with(l, "theme=") {
+            s.light = std.text.trim(l[6u64..l.len()]) == "light"
+        } else if std.text.starts_with(l, "accent=") {
+            let v = try { std.text.parse_u64(std.text.trim(l[7u64..l.len()]))? } catch { _ => 0u64 }
+            s.accent = if v < 6u64 { v } else { 0u64 }
+        } else if std.text.starts_with(l, "hide_taskbar=") {
+            s.hide_taskbar = std.text.trim(l[13u64..l.len()]) == "1"
+        }
+    }
+    s
+}
+
+pub fn format_settings(s: Settings) -> str {
+    let t = if s.light { "light" } else { "dark" }
+    let h = if s.hide_taskbar { "1" } else { "0" }
+    "theme=${t}\naccent=${s.accent}\nhide_taskbar=${h}\n"
+}
+
+pub fn app_kind_label(kind: i32) -> str {
+    if kind == 0i32 { "Shortcut" } else if kind == 1i32 { "App" } else if kind == 2i32 { "Link" } else { "Built-in" }
+}

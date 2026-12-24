@@ -1,0 +1,126 @@
+namespace bloodforge.app
+
+pub fn draw_now(s: AppState, mut v: ui.View<Msg>) {
+    let p = pal(s.theme, s.accent_rgb)
+    let root_st = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(18.0, 16.0) })
+    let title_st = v.style(st_text(20.0, F_BOLD, p.text))
+    let sub_st = v.style(st_text(12.0, F_REG, p.muted))
+    let h2_st = v.style(st_text(14.0, F_SEMI, p.text))
+    let body_st = v.style(st_text(13.0, F_REG, p.text))
+    let mono_st = v.style(st_text(13.0, F_MONO, p.text))
+    let code_st = v.style(st_text(20.0, F_BOLD, p.text))
+    let card_st = v.style(st_card(p, 12.0))
+    let ghost_st = v.style(st_ghost(p))
+    let btn_st = v.style(st_btn(p, false))
+    let primary_st = v.style(st_btn(p, true))
+    let track = track_at(s.track_ix)
+    let pct = if track.len > 0i32 { (s.media_pos * 100i32) / track.len } else { 0i32 }
+    let msgs = demo_messages()
+    let codes = demo_codes()
+    let meets = demo_meetings()
+    let files = demo_files()
+    v.col("now", ui.Box { w: .Fill, h: .Fill, gap: 12.0, style: root_st }, |mut v| {
+        v.key(.Escape, ui.Mods {}, .ToggleNow)
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            v.col("head_l", ui.Box { gap: 2.0, h: .Hug }, |mut v| {
+                v.text("title", "Now", title_st)
+                v.text("sub", "Media, timers, messages, codes, meetings, files and headphones", sub_st)
+            })
+            v.button_styled("close", "Close", ghost_st, .ToggleNow)
+        })
+        v.scroll("nowbody", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }, |mut v| {
+            v.col("media", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+                v.row("mrow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                    v.text("mtitle", "Now playing", h2_st)
+                    v.text("mtime", "${fmt_mmss(s.media_pos)} / ${fmt_mmss(track.len)}", sub_st)
+                })
+                v.text("mtrack", track.title, body_st)
+                v.text("martist", "${track.artist} · ${track.album}", sub_st)
+                meter(mut v, "media", pct, p.accent, p)
+                v.row("mbtns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                    v.button_styled("mprev", "Prev", btn_st, .PrevTrack)
+                    v.button_styled("mplay", if s.playing { "Pause" } else { "Play" }, primary_st, .TogglePlay)
+                    v.button_styled("mnext", "Next", btn_st, .NextTrack)
+                    v.button_styled("vdown", "Vol-", btn_st, .MediaKey(4i32))
+                    v.button_styled("vmute", "Mute", btn_st, .MediaKey(5i32))
+                    v.button_styled("vup", "Vol+", btn_st, .MediaKey(3i32))
+                })
+            })
+            v.col("timer", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+                v.row("trow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                    v.text("ttitle", "Timer", h2_st)
+                    v.text("tval", fmt_mmss(s.timer_secs), code_st)
+                })
+                v.row("tbtns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                    v.button_styled("tminus", "-5m", btn_st, .TimerAdd(-300i32))
+                    v.button_styled("ttoggle", if s.timer_running { "Pause" } else { "Start" }, primary_st, .TimerToggle)
+                    v.button_styled("treset", "Reset", btn_st, .TimerReset)
+                    v.button_styled("tplus", "+5m", btn_st, .TimerAdd(300i32))
+                })
+            })
+            v.col("msgs", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.row("msgrow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                    v.text("msgtitle", "Messages", h2_st)
+                    v.text("msgcount", "${msgs.len()} unread", sub_st)
+                })
+                for m in msgs {
+                    v.row("msg_${m.from}", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                        v.text("mf_${m.from}", m.from, h2_st)
+                        v.text("mt_${m.from}", m.text, body_st)
+                        v.text("mw_${m.from}", m.when, sub_st)
+                    })
+                }
+            })
+            v.col("codes", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.text("codetitle", "Login codes", h2_st)
+                let ci: u64 = 0u64
+                for c in codes {
+                    let secs = if ci == 0u64 { s.code_secs } else { s.code2_secs }
+                    let copied = s.copied_code == c.code
+                    v.row("code_${ci}", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.col("code_l_${ci}", ui.Box { gap: 1.0, h: .Hug }, |mut v| {
+                            v.text("cs_${ci}", c.service, sub_st)
+                            v.text("cc_${ci}", c.code, code_st)
+                        })
+                        v.row("code_r_${ci}", ui.Box { gap: 8.0, align: .Center, h: .Hug }, |mut v| {
+                            v.text("ct_${ci}", "expires in ${fmt_mmss(secs)}", sub_st)
+                            v.button_styled("cb_${ci}", if copied { "Copied" } else { "Copy" }, btn_st, .CopyCode(c.code.clone()))
+                        })
+                    })
+                    ci += 1u64
+                }
+            })
+            v.col("meets", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.text("meettitle", "Meetings", h2_st)
+                for m in meets {
+                    v.row("meet_${m.title}", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, justify: .SpaceBetween }, |mut v| {
+                        v.text("mt_${m.title}", m.title, body_st)
+                        v.text("mw_${m.title}", "${m.when} · ${m.room}", sub_st)
+                    })
+                }
+            })
+            v.col("files", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.text("filetitle", "Files", h2_st)
+                let fi: u64 = 0u64
+                for f in files {
+                    v.col("file_${fi}", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+                        v.row("frow_${fi}", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                            v.text("fn_${fi}", f.name, body_st)
+                            v.text("fs_${fi}", "${f.size} · ${f.pct}%", sub_st)
+                        })
+                        meter(mut v, "file_${fi}", f.pct, p.good, p)
+                    })
+                    fi += 1u64
+                }
+            })
+            v.col("phones", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.row("prow", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                    v.text("ptitle", "Headphones", h2_st)
+                    v.text("pval", "82% · connected", mono_st)
+                })
+                meter(mut v, "phones", 82i32, p.accent, p)
+                v.text("pnote", "Demo device state", sub_st)
+            })
+        })
+    })
+}

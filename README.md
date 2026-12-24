@@ -1,75 +1,98 @@
 # Bloodforge
 
-**Bloodforge** is a Windows 11 taskbar, Start menu and Alt+Tab landing page rewritten in the [Blood](https://blood-lang.org/) programming language (Blood 0.0.20). Windows 11, reforged.
+**Bloodforge** is a Windows 11 taskbar, Start menu and Alt+Tab replacement written in the [Blood](https://blood-lang.org/) programming language (Blood 0.0.20). It is a native desktop app — Win32 + Direct3D 12 + DirectWrite through Blood's `pkg/ui` — with no Electron, no web view and no runtime. Windows 11, reforged.
 
-Everything that runs is Blood: a Blood HTTP server renders the pages and serves the assets, and a Blood-compiled WebAssembly client drives the whole interactive landing page (lamp-wall story, pill state list, film moments, chapter cards, 115-widget wall, race rows, hero sky, liquid-metal WebGL buttons and pill rim, glide scrolling, sandbox links).
+![Bloodforge Start menu](app/screenshots/start.png)
 
-## Download
+## Download the app
 
-Prebuilt release artifacts are on the Releases page:
+Prebuilt Windows executable on the Releases page:
 
-- **Windows x86-64**: `bloodforge-windows-x86_64.zip` — extract, run `bloodforge.exe`, open http://127.0.0.1:8080/.
-- **Linux x86-64**: `bloodforge-linux-x86_64.tar.gz` — extract, run `./bloodforge-server`, open http://127.0.0.1:8080/.
-- **Static site**: `bloodforge-site-0.1.0.zip` — host anywhere, or run `powershell -ExecutionPolicy Bypass -File serve.ps1` on Windows.
-- **Wasm client**: `bloodforge.wasm`; **source**: `bloodforge-source-0.1.0.tar.gz`; checksums: `SHA256SUMS.txt`.
+- **Windows x86-64**: `bloodforge.exe` — a single ~1.6 MB executable. Double-click to run; no installer, no dependencies.
+- **Source**: `bloodforge-app-source-0.1.0.tar.gz` (the `app/` package).
+- Checksums: `SHA256SUMS.txt`.
 
-## Architecture
+Settings are stored in `%APPDATA%\Bloodforge\settings.ini`.
 
-```
-core/      bloodforge.core   Shared content + pure logic + HTML builders (native tests)
-client/    bloodforge.client Site behaviour compiled to wasm32 (bloodforge.wasm)
-server/    bloodforge        Blood HTTP server (pkg/http): pages, CSS, media, wasm
-web/       host.js           Thin browser runtime: DOM/Canvas2D/WebGL/video bindings
-           bloodforge.wasm    Built client (Blood -> wasm32-unknown-unknown)
-media/     Demo media (videos, widget images, favicons)
-tools/     Playwright verification harness
-```
+## What it does
 
-- **`core/`** holds the content (`content.blood`: paintings, pill states, moments, chapters, race rows, FAQs, press quotes, story scenes, rebuilt features, 115 widgets, 957 pill-box frames), the pure logic (`logic.blood`: clock, state/moment index, easing, pill frame/box, progress, painting index, formatting), and the HTML builders used by both the server and the client (`widgets_html.blood`, `chapters_html.blood`). It has native Blood tests.
-- **`server/`** is a Blood HTTP server using `pkg/http`. `page.blood` renders the full landing page from `core` content plus `css.blood`, `hero_svg.blood`, `seo.blood`; `privacy.blood` renders the privacy page; `assets.blood` and `routes.blood` serve pages, `/site.css`, `/bloodforge.js`, `/bloodforge.wasm`, `/media/*`, `/favicon.*`, `/health` and `/api/widgets` (static media supports HTTP `Range` requests so video seeking works); `main.blood` is the entry point (`BLOODFORGE_ROOT`, `BLOODFORGE_PORT`).
-- **`client/`** is the Blood WebAssembly client. `bridge.blood` declares the raw `js_*` imports; `dom.blood` wraps them in `dom_*` helpers; `lamps.blood` is the LED-lamp raster engine; `main.blood` owns the `Ctx`/`State` and exports `bloodforge_init`, `bloodforge_fonts_ready`, `bloodforge_tick`, `bloodforge_event`, `bloodforge_scroll`, `bloodforge_resize`; and `story.blood`, `chapters.blood`, `cards.blood`, `widgets.blood`, `race.blood`, `hero.blood`, `metal.blood`, `misc.blood` implement the page behaviour.
-- **`web/host.js`** is only the browser binding layer: it loads `bloodforge.wasm`, exposes raw DOM / Canvas2D / WebGL / video calls as `env.js_*` imports, and forwards browser events and animation frames into the Blood exports. It contains no site logic.
+- **Top bar** — always-on-top, non-activating 48 px bar: Bloodforge mark, active window title, a centre pill with clock, date, now-playing track and timer, live CPU / memory / battery readouts, and Widgets, Settings and Start buttons.
+- **Start menu** — tap `Win` or click Start. Search filters installed Start Menu shortcuts plus built-ins (Notepad, Calculator, Paint, File Explorer, Terminal, Task Manager, Control Panel, Registry Editor, Microsoft Edge); `Enter` launches the selected app, `Esc` closes. Launches go through `ShellExecuteW`.
+- **Alt+Tab switcher** — hold `Alt` and tap `Tab` (or `Shift+Tab`) to cycle open windows; release `Alt` or press `Enter` to switch; `Esc` cancels; arrow keys also move the selection. Windows are enumerated with `EnumWindows`, filtering cloaked, tool, owned and own-process windows; switching activates the target with `SetForegroundWindow` (with the `AttachThreadInput` fallback).
+- **Widgets panel** — Clock (live time, date, uptime), System (CPU / memory / battery meters), Calendar (month grid with today highlighted) and Notes.
+- **Now panel** — media controls (real media keys), timer, messages, login codes with Copy to clipboard, meetings, files and headphones.
+- **Settings** — Dark / Light theme, six accent colours (or the system accent from the registry), hide the Windows taskbar while Bloodforge runs (restored on exit), shortcut reference, Lock PC and Quit.
+- **Real Win32 integration** — low-level keyboard hook (`WH_KEYBOARD_LL`) for the Win key tap and Alt+Tab, window enumeration, Start Menu scanning (`.lnk` / `.url`, user and common), `GetSystemTimes` / `GlobalMemoryStatusEx` / `GetSystemPowerStatus`, clipboard, media keys, taskbar show/hide, `LockWorkStation`, accent colour and font detection (Segoe UI / Cascadia Mono on Windows, Noto Sans / DejaVu Sans Mono under Wine).
 
-## Build and run
+## Screenshots
 
-Requirements: Blood 0.0.20 (`~/.blood/bin/blood`), Clang 19 (`clang-19`), and LLVM 19's `wasm-ld` (`/usr/lib/llvm-19/bin/wasm-ld`). Clang 18 fails on Blood's `getelementptr nuw` IR.
+| | |
+|---|---|
+| ![Bar](app/screenshots/bar.png) | ![Start](app/screenshots/start.png) |
+| Top bar | Start menu |
+| ![Alt+Tab switcher](app/screenshots/switcher.png) | ![Widgets](app/screenshots/widgets.png) |
+| Alt+Tab switcher | Widgets panel |
+| ![Now](app/screenshots/now.png) | ![Settings](app/screenshots/settings.png) |
+| Now panel | Settings |
+| ![Light theme](app/screenshots/light.png) | |
+| Light theme | |
+
+## Build
+
+Requirements: Blood 0.0.20 (`~/.blood/bin/blood`), Clang 19 (`clang-19`), and the Windows SDK import libraries (`LIB`).
+
+Cross-compile from Linux (with the Windows SDK libraries from `xwin`):
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 export BLOOD_CC=clang-19
-export BLOOD_WASM_LD=/usr/lib/llvm-19/bin/wasm-ld
-
-./build.sh
-BLOODFORGE_ROOT="$PWD" BLOODFORGE_PORT=8080 ./build/bloodforge-server
-# open http://127.0.0.1:8080/
+export LIB=/path/to/windows-sdk/lib
+cd app
+blood check
+blood test
+blood build bloodforge.app.main --target x86_64-pc-windows-msvc -o bloodforge.exe
 ```
 
-`build.sh` runs:
+On Windows, build with the MSVC/Clang toolchain and the Windows SDK installed:
 
 ```sh
-blood build bloodforge.client --target wasm32-unknown-unknown --emit cdylib -o web/bloodforge.wasm
-blood build bloodforge.main -o build/bloodforge-server
+cd app
+blood build bloodforge.app.main -o bloodforge.exe
 ```
+
+## Architecture
+
+```
+app/
+  package.blood      Package manifest: deps ui + ui.app, FFI link to win/forge_win.c
+  main.blood         AppState, Msg, handle_msg, shell (6 FloatingPanel windows), Runner loop
+  win.blood          extern service Forge + typed helpers (clock, stats, apps, windows, clipboard, settings)
+  theme.blood        Pal, pal(theme, accent), swatches, text/box/card/button styles, font faces
+  logic.blood        Pure logic: clock/date/uptime, calendar math, app filter, playlist, settings parse/format
+  logic_tests.blood  6 native tests
+  ui_bar.blood       Top bar
+  ui_start.blood     Start menu
+  ui_switcher.blood  Alt+Tab switcher
+  ui_widgets.blood   Widgets panel (Clock / System / Calendar / Notes)
+  ui_now.blood       Now panel (media, timer, messages, codes, meetings, files, headphones)
+  ui_settings.blood  Settings panel
+  win/forge_win.c    Win32 C helper: keyboard hook, window enumeration, app scanning, launch, stats,
+                     clock, clipboard, media keys, taskbar show/hide, settings ini, accent, fonts
+  screenshots/       Captures from the Wine 11 + Xvfb test run
+```
+
+The app is a Blood `pkg/ui` application: `main.blood` declares six `FloatingPanel` windows (Bar, Start, Switcher, Widgets, Now, Settings) in `shell`, and `visible` toggles map to `ShowWindow` on the native side. The bar is `NonActivating` and always visible; the other panels are `Activating` and open on demand. `win/forge_win.c` is compiled into the executable and exposed through the `Forge` extern service.
 
 ## Tests
 
 ```sh
-blood test core        # 14 tests: pure logic + HTML builders
-blood test server      # 19 tests: page, routes, static files, byte ranges
+cd app
+blood test        # 6 logic tests: clock/date formatting, calendar math, app filter, settings round-trip, playlist
+blood check
 ```
 
-Browser verification (Playwright-core + Chromium):
+The app was verified end to end under Wine 11 + Xvfb (openbox): bar rendering, Start open/search/launch, Start hiding after launch, Win key tap toggling Start, Alt+Tab cycling and switching windows, Widgets, Now, Settings, theme/accent/taskbar persistence across restarts, and Quit.
 
-```sh
-cd tools && npm install
-node verify.mjs --url http://127.0.0.1:8080 --out ~/.capy/work/verify/shots
-```
+## Landing page (earlier work)
 
-The harness checks the DOM contract (8 pill states, 6 moments, 12 widget kinds, 3 rows / 42 tiles, 7 race rows, 14 FAQs, 10 hero count dots), interactions (widget tabs 15 → 30 → 15, pill state click, race row open, FAQ open, hero caption change), canvas/WebGL presence, image loading, HTTP endpoints, console errors, mobile overflow, and captures desktop/mobile screenshots.
-
-## Notes
-
-- The original site's Vercel analytics (`/_vercel/insights`, `window.va`) is removed; the privacy page and FAQ say the site sets no cookies and runs no analytics.
-- The liquid-metal mark in the buy section is a self-contained WebGL shader in Blood clipped with the SVG `#mark-clip` path, replacing the original Paper Shaders CDN import.
-- `web/host.js` exists because Blood's wasm target has no browser DOM library; it is deliberately a dumb binding layer, and all behaviour lives in Blood.
-- `media/` holds the demo videos, widget images and favicons used by the page.
+The repository also contains the Bloodforge landing page from the first pass — a Blood HTTP server (`server/`) and a Blood WebAssembly client (`client/`, `core/`, `web/`, `media/`, `tools/`), built with `./build.sh`. That is the website, not the app; the desktop app lives in `app/`.

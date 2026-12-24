@@ -1,0 +1,94 @@
+namespace bloodforge.app
+
+pub fn draw_settings(s: AppState, mut v: ui.View<Msg>) {
+    let p = pal(s.theme, s.accent_rgb)
+    let root_st = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(18.0, 16.0) })
+    let title_st = v.style(st_text(20.0, F_BOLD, p.text))
+    let sub_st = v.style(st_text(12.0, F_REG, p.muted))
+    let h2_st = v.style(st_text(14.0, F_SEMI, p.text))
+    let body_st = v.style(st_text(13.0, F_REG, p.text))
+    let card_st = v.style(st_card(p, 12.0))
+    let ghost_st = v.style(st_ghost(p))
+    let btn_st = v.style(st_btn(p, false))
+    let danger_st = v.style(ui.Style {
+        bg: .Some(p.bad)
+        hover_bg: .Some(ui.Color.mix_srgb(p.bad, p.text, 0.18))
+        pressed_bg: .Some(ui.Color.mix_srgb(p.bad, p.bg, 0.22))
+        color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0))
+        radius: 8.0
+        pad: ui.Insets.xy(14.0, 8.0)
+        font: ui.Font.sized(13.0, F_SEMI)
+    })
+    let theme_choice: u64 = if s.theme is ui.tokens.Theme.Light { 1u64 } else { 0u64 }
+    let sel_accent = swatch_index(s.accent_rgb)
+    v.col("settings", ui.Box { w: .Fill, h: .Fill, gap: 12.0, style: root_st }, |mut v| {
+        v.key(.Escape, ui.Mods {}, .ToggleSettings)
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            v.col("head_l", ui.Box { gap: 2.0, h: .Hug }, |mut v| {
+                v.text("title", "Settings", title_st)
+                v.text("sub", "Appearance, taskbar and shortcuts", sub_st)
+            })
+            v.button_styled("close", "Close", ghost_st, .ToggleSettings)
+        })
+        v.scroll("sbody", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }, |mut v| {
+            v.col("appearance", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: card_st }, |mut v| {
+                v.text("atitle", "Appearance", h2_st)
+                v.text("theme_l", "Theme", sub_st)
+                ui.kit.segments(mut v, "theme", ["Dark", "Light"], theme_choice, 240.0, s.theme, |i| .SetTheme(i))
+                v.text("accent_l", "Accent", sub_st)
+                v.row("swatches", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                    let i: u64 = 0u64
+                    while i < 6u64 {
+                        let rgb = accent_for_index(i)
+                        let selected = i == sel_accent
+                        let sw_st = v.style(ui.Style {
+                            bg: .Some(ui.Color.from_rgb(rgb, 1.0))
+                            hover_bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(rgb, 1.0), p.text, 0.2))
+                            color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0))
+                            radius: 8.0
+                            border_w: if selected { 2.0 } else { 0.0 }
+                            border: .Some(p.text)
+                            pad: ui.Insets.xy(10.0, 7.0)
+                            font: ui.Font.sized(12.0, F_SEMI)
+                        })
+                        v.button_styled("sw_${i}", if selected { "✓ ${SWATCH_NAMES[i]}" } else { SWATCH_NAMES[i] }, sw_st, .SetAccent(i))
+                        i += 1u64
+                    }
+                })
+            })
+            v.col("taskbar", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.text("ttitle", "Taskbar", h2_st)
+                ui.kit.switch(mut v, "hide_tb", "Hide the Windows taskbar while Bloodforge runs", s.hide_taskbar, .ToggleTaskbar, s.theme)
+                v.text("tnote", "Restored automatically when Bloodforge exits. The Bloodforge bar stays on top either way.", sub_st)
+            })
+            v.col("shortcuts", ui.Box { w: .Fill, h: .Hug, gap: 6.0, style: card_st }, |mut v| {
+                v.text("sctitle", "Shortcuts", h2_st)
+                v.row("sc1", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween }, |mut v| {
+                    v.text("sc1a", "Win", body_st)
+                    v.text("sc1b", "Open or close Start", sub_st)
+                })
+                v.row("sc2", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween }, |mut v| {
+                    v.text("sc2a", "Alt+Tab / Alt+Shift+Tab", body_st)
+                    v.text("sc2b", "Cycle open windows", sub_st)
+                })
+                v.row("sc3", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween }, |mut v| {
+                    v.text("sc3a", "Enter / release Alt", body_st)
+                    v.text("sc3b", "Switch to selected window", sub_st)
+                })
+                v.row("sc4", ui.Box { w: .Fill, h: .Hug, justify: .SpaceBetween }, |mut v| {
+                    v.text("sc4a", "Esc", body_st)
+                    v.text("sc4b", "Close the open panel", sub_st)
+                })
+            })
+            v.col("about", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card_st }, |mut v| {
+                v.text("abtitle", "About", h2_st)
+                v.text("ab1", "Bloodforge v0.1.0 - a Windows 11 taskbar, Start menu and Alt+Tab replacement written in Blood.", body_st)
+                v.text("ab2", "Native Win32 + D3D12 + DirectWrite. No Electron, no web view, no runtime.", sub_st)
+            })
+            v.row("actions", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                v.button_styled("lock", "Lock PC", btn_st, .Lock)
+                v.button_styled("quit", "Quit Bloodforge", danger_st, .Quit)
+            })
+        })
+    })
+}

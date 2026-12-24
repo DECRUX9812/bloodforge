@@ -1,0 +1,184 @@
+namespace bloodforge.app
+
+pub extern service Forge {
+    fn forge_hook_install() -> i32 = "forge_hook_install"
+    fn forge_hook_uninstall() = "forge_hook_uninstall"
+    fn forge_poll_event() -> i32 = "forge_poll_event"
+    fn forge_set_switcher_active(active: i32) = "forge_set_switcher_active"
+    fn forge_screen_w() -> i32 = "forge_screen_w"
+    fn forge_screen_h() -> i32 = "forge_screen_h"
+    fn forge_dpi() -> i32 = "forge_dpi"
+    fn forge_work_area(mut out: [i32]) = "forge_work_area"
+    fn forge_local_time(mut out: [i32]) = "forge_local_time"
+    fn forge_stats(mut out: [i32]) = "forge_stats"
+    fn forge_accent_color() -> i32 = "forge_accent_color"
+    fn forge_windows_refresh() -> i32 = "forge_windows_refresh"
+    fn forge_window_count() -> i32 = "forge_window_count"
+    fn forge_window_hwnd(i: i32) -> u64 = "forge_window_hwnd"
+    fn forge_window_title(i: i32, mut buf: [u8]) -> i32 = "forge_window_title"
+    fn forge_window_proc(i: i32, mut buf: [u8]) -> i32 = "forge_window_proc"
+    fn forge_window_pid(i: i32) -> i32 = "forge_window_pid"
+    fn forge_window_activate(hwnd: u64) = "forge_window_activate"
+    fn forge_window_close(hwnd: u64) = "forge_window_close"
+    fn forge_foreground_window() -> u64 = "forge_foreground_window"
+    fn forge_window_title_of(hwnd: u64, mut buf: [u8]) -> i32 = "forge_window_title_of"
+    fn forge_apps_refresh() -> i32 = "forge_apps_refresh"
+    fn forge_app_count() -> i32 = "forge_app_count"
+    fn forge_app_name(i: i32, mut buf: [u8]) -> i32 = "forge_app_name"
+    fn forge_app_path(i: i32, mut buf: [u8]) -> i32 = "forge_app_path"
+    fn forge_app_kind(i: i32) -> i32 = "forge_app_kind"
+    fn forge_launch(path: [u8]) -> i32 = "forge_launch"
+    fn forge_clipboard_set(text: [u8]) = "forge_clipboard_set"
+    fn forge_media_key(key: i32) = "forge_media_key"
+    fn forge_taskbar_show(show: i32) = "forge_taskbar_show"
+    fn forge_lock_workstation() = "forge_lock_workstation"
+    fn forge_settings_load(mut buf: [u8]) -> i32 = "forge_settings_load"
+    fn forge_settings_save(text: [u8]) -> i32 = "forge_settings_save"
+    fn forge_font_family(mono: i32, mut buf: [u8]) -> i32 = "forge_font_family"
+}
+
+pub const EV_NONE: i32 = 0i32
+pub const EV_WIN_TAP: i32 = 1i32
+pub const EV_ALT_TAB: i32 = 2i32
+pub const EV_ALT_TAB_BACK: i32 = 3i32
+pub const EV_ALT_UP: i32 = 4i32
+pub const EV_ESC: i32 = 5i32
+pub const EV_ENTER: i32 = 6i32
+pub const EV_PREV: i32 = 7i32
+pub const EV_NEXT: i32 = 8i32
+
+pub struct AppEntry {
+    name: str = ""
+    path: str = ""
+    kind: i32 = 0i32
+}
+
+pub struct WinEntry {
+    hwnd: u64 = 0u64
+    title: str = ""
+    proc: str = ""
+}
+
+@derive(Copy)
+pub struct ClockTime {
+    year: i32 = 2026i32
+    month: i32 = 1i32
+    day: i32 = 1i32
+    hour: i32 = 0i32
+    minute: i32 = 0i32
+    second: i32 = 0i32
+    weekday: i32 = 0i32
+}
+
+@derive(Copy)
+pub struct SysStats {
+    cpu: i32 = 0i32
+    mem_pct: i32 = 0i32
+    mem_used: i32 = 0i32
+    mem_total: i32 = 0i32
+    batt: i32 = -1i32
+    ac: i32 = 0i32
+    uptime: i32 = 0i32
+}
+
+pub fn read_clock() -> ClockTime needs { Forge } {
+    let b: buf<i32> = std.buf.filled<i32>(8, 0i32)
+    let s: [i32] = std.buf.slice_mut<i32>(mut b, 0u64, 8u64)
+    Forge.forge_local_time(mut s)
+    ClockTime { year: s[0], month: s[1], day: s[2], hour: s[3], minute: s[4], second: s[5], weekday: s[6] }
+}
+
+pub fn read_stats() -> SysStats needs { Forge } {
+    let b: buf<i32> = std.buf.filled<i32>(8, 0i32)
+    let s: [i32] = std.buf.slice_mut<i32>(mut b, 0u64, 8u64)
+    Forge.forge_stats(mut s)
+    SysStats { cpu: s[0], mem_pct: s[1], mem_used: s[2], mem_total: s[3], batt: s[4], ac: s[5], uptime: s[6] }
+}
+
+pub fn read_apps() -> Vec<AppEntry> needs { Forge } {
+    let out: Vec<AppEntry> = []
+    let n = Forge.forge_apps_refresh()
+    let nb: buf<u8> = std.buf.filled<u8>(160, 0u8)
+    let pb: buf<u8> = std.buf.filled<u8>(600, 0u8)
+    let i: i32 = 0i32
+    while i < n {
+        let ns: [u8] = std.buf.slice_mut<u8>(mut nb, 0u64, 160u64)
+        let ps: [u8] = std.buf.slice_mut<u8>(mut pb, 0u64, 600u64)
+        let nl = Forge.forge_app_name(i, mut ns)
+        let pl = Forge.forge_app_path(i, mut ps)
+        if nl > 0i32 && pl > 0i32 {
+            let name = std.text.from_utf8_lossy(ns[0u64..nl.to_u64()])
+            let path = std.text.from_utf8_lossy(ps[0u64..pl.to_u64()])
+            out.push(AppEntry { name, path, kind: Forge.forge_app_kind(i) })
+        }
+        i += 1i32
+    }
+    out
+}
+
+pub fn read_windows() -> Vec<WinEntry> needs { Forge } {
+    let out: Vec<WinEntry> = []
+    let n = Forge.forge_windows_refresh()
+    let tb: buf<u8> = std.buf.filled<u8>(300, 0u8)
+    let pb: buf<u8> = std.buf.filled<u8>(160, 0u8)
+    let i: i32 = 0i32
+    while i < n {
+        let ts: [u8] = std.buf.slice_mut<u8>(mut tb, 0u64, 300u64)
+        let ps: [u8] = std.buf.slice_mut<u8>(mut pb, 0u64, 160u64)
+        let tl = Forge.forge_window_title(i, mut ts)
+        let pl = Forge.forge_window_proc(i, mut ps)
+        if tl > 0i32 {
+            out.push(WinEntry {
+                hwnd: Forge.forge_window_hwnd(i)
+                title: std.text.from_utf8_lossy(ts[0u64..tl.to_u64()])
+                proc: if pl > 0i32 { std.text.from_utf8_lossy(ps[0u64..pl.to_u64()]) } else { "" }
+            })
+        }
+        i += 1i32
+    }
+    out
+}
+
+pub fn active_title() -> str needs { Forge } {
+    let b: buf<u8> = std.buf.filled<u8>(300, 0u8)
+    let s: [u8] = std.buf.slice_mut<u8>(mut b, 0u64, 300u64)
+    let n = Forge.forge_window_title_of(Forge.forge_foreground_window(), mut s)
+    if n > 0i32 { std.text.from_utf8_lossy(s[0u64..n.to_u64()]) } else { "" }
+}
+
+pub fn launch_path(path: str) -> i32 needs { Forge } {
+    let b = std.bytes.of_str(path)
+    Forge.forge_launch(b.view_of())
+}
+
+pub fn copy_text(text: str) needs { Forge } {
+    let b = std.bytes.of_str(text)
+    Forge.forge_clipboard_set(b.view_of())
+}
+
+pub fn save_settings(text: str) -> i32 needs { Forge } {
+    let b = std.bytes.of_str(text)
+    Forge.forge_settings_save(b.view_of())
+}
+
+pub fn load_settings() -> str needs { Forge } {
+    let b: buf<u8> = std.buf.filled<u8>(1024, 0u8)
+    let s: [u8] = std.buf.slice_mut<u8>(mut b, 0u64, 1024u64)
+    let n = Forge.forge_settings_load(mut s)
+    if n > 0i32 { std.text.from_utf8_lossy(s[0u64..n.to_u64()]) } else { "" }
+}
+
+pub fn screen_size() -> (f32, f32, f32) needs { Forge } {
+    let dpi = Forge.forge_dpi()
+    let scale: f32 = if dpi >= 48i32 { dpi.to_f32() / 96.0 } else { 1.0 }
+    let w = Forge.forge_screen_w().to_f32() / scale
+    let h = Forge.forge_screen_h().to_f32() / scale
+    (w, h, scale)
+}
+
+pub fn font_family(mono: bool) -> str needs { Forge } {
+    let b: buf<u8> = std.buf.filled<u8>(64, 0u8)
+    let s: [u8] = std.buf.slice_mut<u8>(mut b, 0u64, 64u64)
+    let n = Forge.forge_font_family(if mono { 1i32 } else { 0i32 }, mut s)
+    if n > 0i32 { std.text.from_utf8_lossy(s[0u64..n.to_u64()]) } else { "" }
+}

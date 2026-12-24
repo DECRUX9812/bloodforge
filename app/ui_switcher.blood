@@ -1,0 +1,76 @@
+namespace bloodforge.app
+
+pub fn draw_switcher(s: AppState, mut v: ui.View<Msg>) {
+    let p = pal(s.theme, s.accent_rgb)
+    let root_st = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(20.0, 18.0) })
+    let title_st = v.style(st_text(22.0, F_BOLD, p.text))
+    let sub_st = v.style(st_text(12.0, F_REG, p.muted))
+    let name_st = v.style(st_text(13.0, F_SEMI, p.text))
+    let proc_st = v.style(st_text(11.0, F_MONO, p.muted))
+    let ghost_st = v.style(st_ghost(p))
+    let n = s.windows.len()
+    v.col("switcher", ui.Box { w: .Fill, h: .Fill, gap: 12.0, style: root_st }, |mut v| {
+        v.key(.Escape, ui.Mods {}, .SwitchCancel)
+        v.key(.Enter, ui.Mods {}, .SwitchCommit)
+        v.key(.Right, ui.Mods {}, .SwitchNext)
+        v.key(.Down, ui.Mods {}, .SwitchNext)
+        v.key(.Left, ui.Mods {}, .SwitchPrev)
+        v.key(.Up, ui.Mods {}, .SwitchPrev)
+        v.row("head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+            v.col("head_l", ui.Box { gap: 2.0, h: .Hug }, |mut v| {
+                v.text("title", "Switch windows", title_st)
+                v.text("sub", "Alt+Tab cycles · release Alt or Enter switches · Esc cancels", sub_st)
+            })
+            v.button_styled("cancel", "Cancel", ghost_st, .SwitchCancel)
+        })
+        if n == 0u64 {
+            v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 6.0 }, |mut v| {
+                v.text("e1", "No other windows open", title_st)
+                v.text("e2", "Open an app, then press Alt+Tab to switch back to it.", sub_st)
+            })
+        } else {
+            v.scroll("wins", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }, |mut v| {
+                let cols: [ui.GridTrack] = [ui.GridTrack.Fr { n: 1.0 }, ui.GridTrack.Fr { n: 1.0 }, ui.GridTrack.Fr { n: 1.0 }]
+                v.grid("wgrid", ui.Box { w: .Fill, h: .Hug, gap: 10.0 }, cols, |mut v| {
+                    let i: u64 = 0u64
+                    for w in s.windows {
+                        let sel = i == s.switch_sel
+                        let tile_st = v.style(st_tile(p, sel))
+                        let col = app_color(if w.proc != "" { w.proc } else { w.title })
+                        let badge_st = v.style(ui.Style {
+                            bg: .Some(ui.Color.from_rgb(col, 1.0))
+                            radius: 10.0
+                        })
+                        let badge_txt = v.style(st_text(17.0, F_BOLD, ui.Color.srgb(255u8, 255u8, 255u8, 1.0)))
+                        let close_st = v.style(ui.Style {
+                            bg: .Some(ui.Color.clear())
+                            hover_bg: .Some(p.bad)
+                            color: .Some(p.muted)
+                            hover_color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0))
+                            radius: 6.0
+                            pad: ui.Insets.xy(6.0, 2.0)
+                            font: ui.Font.sized(11.0, F_MED)
+                        })
+                        v.col("wtile_${i}", ui.Box { w: .Fill, h: .Fixed { pt: 132.0 }, gap: 8.0, style: tile_st }, |mut v| {
+                            v.row("wtop_${i}", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                                v.stack("wbadge_${i}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: badge_st }, |mut v| {
+                                    v.text("wini_${i}", app_initial(if w.proc != "" { w.proc } else { w.title }), badge_txt)
+                                })
+                                v.col("wmeta_${i}", ui.Box { gap: 2.0, h: .Hug, w: .Fill }, |mut v| {
+                                    v.text("wname_${i}", w.title, name_st)
+                                    v.text("wproc_${i}", if w.proc != "" { w.proc } else { "window" }, proc_st)
+                                })
+                            })
+                            v.row("wfoot_${i}", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }, |mut v| {
+                                v.text("wsel_${i}", if sel { "Selected" } else { " " }, proc_st)
+                                v.button_styled("wclose_${i}", "Close", close_st, .CloseWindow(w.hwnd))
+                            })
+                        })
+                        v.on_click(.ActivateWindow(w.hwnd))
+                        i += 1u64
+                    }
+                })
+            })
+        }
+    })
+}
