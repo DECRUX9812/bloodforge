@@ -82,7 +82,7 @@ pub fn draw_settings(s: AppState, mut v: ui.View<Msg>) {
             })
             v.col("about", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card_st }, |mut v| {
                 v.text("abtitle", "About", h2_st)
-                v.text("ab1", "Bloodforge v0.1.0 - a Windows 11 taskbar, Start menu and Alt+Tab replacement written in Blood.", body_st)
+                v.text("ab1", "Bloodforge v0.2.0 - a Windows 11 taskbar, Start menu and Alt+Tab replacement written in Blood.", body_st)
                 v.text("ab2", "Native Win32 + D3D12 + DirectWrite. No Electron, no web view, no runtime.", sub_st)
             })
             v.row("actions", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {

@@ -235,7 +235,7 @@ pub fn parse_settings(text: str) -> Settings {
             s.light = std.text.trim(l[6u64..l.len()]) == "light"
         } else if std.text.starts_with(l, "accent=") {
             let v = try { std.text.parse_u64(std.text.trim(l[7u64..l.len()]))? } catch { _ => 0u64 }
-            s.accent = if v < 6u64 { v } else { 0u64 }
+            s.accent = if v < 7u64 { v } else { 0u64 }
         } else if std.text.starts_with(l, "hide_taskbar=") {
             s.hide_taskbar = std.text.trim(l[13u64..l.len()]) == "1"
         }
@@ -251,4 +251,12 @@ pub fn format_settings(s: Settings) -> str {
 
 pub fn app_kind_label(kind: i32) -> str {
     if kind == 0i32 { "Shortcut" } else if kind == 1i32 { "App" } else if kind == 2i32 { "Link" } else { "Built-in" }
+}
+
+pub fn truncate_text(s: str, max_bytes: u64) -> str {
+    if s.len() <= max_bytes { return s.clone() }
+    let b: [u8] = s
+    let k = max_bytes
+    while k > 0u64 && (b[k] & 0xC0u8) == 0x80u8 { k -= 1u64 }
+    std.text.from_utf8_lossy(b[0u64..k])
 }

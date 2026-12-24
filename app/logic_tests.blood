@@ -71,6 +71,14 @@ test "settings round trip" {
     assert bad.light
 }
 
+test "text truncation" {
+    assert truncate_text("Untitled - Notepad", 40u64) == "Untitled - Notepad"
+    assert truncate_text("Untitled - Notepad", 8u64) == "Untitled"
+    assert truncate_text("café au lait", 4u64) == "caf"
+    assert truncate_text("café au lait", 5u64) == "café"
+    assert truncate_text("abc", 0u64) == ""
+}
+
 test "demo data and tracks" {
     assert demo_messages().len() == 3u64
     assert demo_codes().len() == 2u64

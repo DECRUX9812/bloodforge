@@ -9,7 +9,7 @@
 Prebuilt Windows executable on the Releases page:
 
 - **Windows x86-64**: `bloodforge.exe` — a single ~1.6 MB executable. Double-click to run; no installer, no dependencies.
-- **Source**: `bloodforge-app-source-0.1.0.tar.gz` (the `app/` package).
+- **Source**: `bloodforge-app-source-0.2.0.tar.gz` (the `app/` package).
 - Checksums: `SHA256SUMS.txt`.
 
 Settings are stored in `%APPDATA%\Bloodforge\settings.ini`.
@@ -69,7 +69,7 @@ app/
   win.blood          extern service Forge + typed helpers (clock, stats, apps, windows, clipboard, settings)
   theme.blood        Pal, pal(theme, accent), swatches, text/box/card/button styles, font faces
   logic.blood        Pure logic: clock/date/uptime, calendar math, app filter, playlist, settings parse/format
-  logic_tests.blood  6 native tests
+  logic_tests.blood  7 native tests
   ui_bar.blood       Top bar
   ui_start.blood     Start menu
   ui_switcher.blood  Alt+Tab switcher
@@ -87,7 +87,7 @@ The app is a Blood `pkg/ui` application: `main.blood` declares six `FloatingPane
 
 ```sh
 cd app
-blood test        # 6 logic tests: clock/date formatting, calendar math, app filter, settings round-trip, playlist
+blood test        # 7 logic tests: clock/date formatting, calendar math, app filter, text truncation, settings round-trip, playlist
 blood check
 ```
 

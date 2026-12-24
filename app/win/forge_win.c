@@ -36,6 +36,7 @@ static HHOOK g_hook = NULL;
 static int g_win_down = 0;
 static int g_win_used = 0;
 static int g_alt_down = 0;
+static int g_alt_used = 0;
 static int g_switcher_active = 0;
 
 static void forge_push_ev(int ev) {
@@ -65,8 +66,18 @@ static LRESULT CALLBACK forge_kb_proc(int nCode, WPARAM wParam, LPARAM lParam) {
             WORD vk = (WORD)k->vkCode;
             int is_win = (vk == VK_LWIN || vk == VK_RWIN);
             int is_alt = (vk == VK_LMENU || vk == VK_RMENU || vk == VK_MENU);
-            int alt_held = g_alt_down || ((GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
             int shift_held = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+
+            if (g_switcher_active && down) {
+                if (vk == VK_ESCAPE) { forge_push_ev(FORGE_EV_ESC); return 1; }
+                if (vk == VK_RETURN) { forge_push_ev(FORGE_EV_ENTER); return 1; }
+                if (vk == VK_LEFT || vk == VK_UP) { forge_push_ev(FORGE_EV_PREV); return 1; }
+                if (vk == VK_RIGHT || vk == VK_DOWN) { forge_push_ev(FORGE_EV_NEXT); return 1; }
+                if (vk == VK_TAB) {
+                    forge_push_ev(shift_held ? FORGE_EV_PREV : FORGE_EV_NEXT);
+                    return 1;
+                }
+            }
 
             if (is_win) {
                 if (down) {
@@ -83,32 +94,38 @@ static LRESULT CALLBACK forge_kb_proc(int nCode, WPARAM wParam, LPARAM lParam) {
                     return 1;
                 }
             }
+            if (is_alt) {
+                if (down) {
+                    if (!g_alt_down) { g_alt_down = 1; g_alt_used = 0; }
+                    return 1;
+                }
+                if (up) {
+                    int used = g_alt_used;
+                    g_alt_down = 0;
+                    g_alt_used = 0;
+                    if (used) forge_inject_vk(VK_LMENU, KEYEVENTF_KEYUP);
+                    else forge_push_ev(FORGE_EV_ALT_UP);
+                    return 1;
+                }
+            }
+            if (g_alt_down && down && !is_alt) {
+                if (vk == VK_TAB) {
+                    forge_push_ev(shift_held ? FORGE_EV_ALT_TAB_BACK : FORGE_EV_ALT_TAB);
+                    return 1;
+                }
+                if (!g_alt_used) {
+                    g_alt_used = 1;
+                    forge_inject_vk(VK_LMENU, 0);
+                }
+            }
+            if (vk == VK_TAB && down && (GetAsyncKeyState(VK_MENU) & 0x8000) != 0) {
+                forge_push_ev(shift_held ? FORGE_EV_ALT_TAB_BACK : FORGE_EV_ALT_TAB);
+                return 1;
+            }
             if (g_win_down && down && !is_win) {
                 if (!g_win_used) {
                     g_win_used = 1;
                     forge_inject_vk(VK_LWIN, 0);
-                }
-            }
-            if (is_alt) {
-                if (down) g_alt_down = 1;
-                if (up && g_alt_down) {
-                    g_alt_down = 0;
-                    forge_push_ev(FORGE_EV_ALT_UP);
-                }
-                return CallNextHookEx(g_hook, nCode, wParam, lParam);
-            }
-            if (vk == VK_TAB && down && alt_held) {
-                forge_push_ev(shift_held ? FORGE_EV_ALT_TAB_BACK : FORGE_EV_ALT_TAB);
-                return 1;
-            }
-            if (g_switcher_active && down) {
-                if (vk == VK_ESCAPE) { forge_push_ev(FORGE_EV_ESC); return 1; }
-                if (vk == VK_RETURN) { forge_push_ev(FORGE_EV_ENTER); return 1; }
-                if (vk == VK_LEFT || vk == VK_UP) { forge_push_ev(FORGE_EV_PREV); return 1; }
-                if (vk == VK_RIGHT || vk == VK_DOWN) { forge_push_ev(FORGE_EV_NEXT); return 1; }
-                if (vk == VK_TAB) {
-                    forge_push_ev(shift_held ? FORGE_EV_PREV : FORGE_EV_NEXT);
-                    return 1;
                 }
             }
         }
@@ -123,6 +140,8 @@ FORGE_API int forge_hook_install(void) {
 }
 
 FORGE_API void forge_hook_uninstall(void) {
+    if (g_win_used) forge_inject_vk(VK_LWIN, KEYEVENTF_KEYUP);
+    if (g_alt_used) forge_inject_vk(VK_LMENU, KEYEVENTF_KEYUP);
     if (g_hook) {
         UnhookWindowsHookEx(g_hook);
         g_hook = NULL;
@@ -130,6 +149,7 @@ FORGE_API void forge_hook_uninstall(void) {
     g_win_down = 0;
     g_win_used = 0;
     g_alt_down = 0;
+    g_alt_used = 0;
     g_switcher_active = 0;
     g_ev_head = 0;
     g_ev_tail = 0;
@@ -225,17 +245,20 @@ FORGE_API void forge_stats(int *out) {
     GlobalMemoryStatusEx(&ms);
     SYSTEM_POWER_STATUS ps;
     memset(&ps, 0, sizeof(ps));
-    GetSystemPowerStatus(&ps);
     int batt = -1;
-    if (ps.BatteryFlag != 128 && ps.BatteryFlag != 255 && ps.BatteryLifePercent <= 100) {
-        batt = (int)ps.BatteryLifePercent;
+    int ac = 0;
+    if (GetSystemPowerStatus(&ps)) {
+        if (ps.BatteryFlag != 128 && ps.BatteryFlag != 255 && ps.BatteryLifePercent <= 100) {
+            batt = (int)ps.BatteryLifePercent;
+        }
+        ac = ps.ACLineStatus == 1 ? 1 : 0;
     }
     out[0] = cpu;
     out[1] = (int)ms.dwMemoryLoad;
     out[2] = (int)((ms.ullTotalPhys - ms.ullAvailPhys) / 1048576ULL);
     out[3] = (int)(ms.ullTotalPhys / 1048576ULL);
     out[4] = batt;
-    out[5] = ps.ACLineStatus == 1 ? 1 : 0;
+    out[5] = ac;
     out[6] = (int)(GetTickCount64() / 1000ULL);
     out[7] = 0;
 }
@@ -260,7 +283,7 @@ FORGE_API int forge_accent_color(void) {
 #define FORGE_MAX_WINDOWS 64
 typedef struct {
     HWND hwnd;
-    char title[256];
+    char title[512];
     char proc[128];
     DWORD pid;
 } ForgeWindow;
@@ -272,8 +295,19 @@ static void forge_utf16_to_utf8(const wchar_t *w, char *out, int cap) {
     if (cap <= 0) return;
     out[0] = 0;
     if (!w) return;
-    WideCharToMultiByte(CP_UTF8, 0, w, -1, out, cap, NULL, NULL);
-    out[cap - 1] = 0;
+    int wlen = (int)wcslen(w);
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, wlen, out, cap - 1, NULL, NULL);
+    if (n <= 0) {
+        int lo = 0, hi = wlen;
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            int m = WideCharToMultiByte(CP_UTF8, 0, w, mid, out, cap - 1, NULL, NULL);
+            if (m > 0) lo = mid; else hi = mid - 1;
+        }
+        n = WideCharToMultiByte(CP_UTF8, 0, w, lo, out, cap - 1, NULL, NULL);
+        if (n < 0) n = 0;
+    }
+    out[n] = 0;
 }
 
 static void forge_utf8_to_utf16(const char *s, wchar_t *out, int cap) {
@@ -290,18 +324,18 @@ static BOOL CALLBACK forge_enum_proc(HWND hwnd, LPARAM lp) {
     if (!IsWindowVisible(hwnd)) return TRUE;
     if (GetWindow(hwnd, GW_OWNER) != NULL) return TRUE;
     LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-    if (ex & WS_EX_TOOLWINDOW) return TRUE;
+    if ((ex & WS_EX_TOOLWINDOW) && !(ex & WS_EX_APPWINDOW)) return TRUE;
     if (ex & WS_EX_NOACTIVATE) return TRUE;
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
     if (pid == 0 || pid == GetCurrentProcessId()) return TRUE;
     BOOL cloaked = FALSE;
     if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) return TRUE;
-    wchar_t title[256];
-    int n = GetWindowTextW(hwnd, title, 256);
+    wchar_t title[512];
+    int n = GetWindowTextW(hwnd, title, 512);
     if (n <= 0) return TRUE;
-    wchar_t cls[128];
-    GetClassNameW(hwnd, cls, 128);
+    wchar_t cls[128] = {0};
+    if (GetClassNameW(hwnd, cls, 128) <= 0) return TRUE;
     if (wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0
         || wcscmp(cls, L"Shell_TrayWnd") == 0 || wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0
         || wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0 || wcscmp(cls, L"ApplicationManager_DesktopShellWindow") == 0) {
@@ -369,14 +403,16 @@ FORGE_API void forge_window_activate(unsigned long long hwnd) {
     DWORD fg_tid = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
     DWORD my_tid = GetCurrentThreadId();
     DWORD target_tid = GetWindowThreadProcessId(h, NULL);
-    if (fg_tid != 0 && fg_tid != my_tid) AttachThreadInput(my_tid, fg_tid, TRUE);
-    if (target_tid != 0 && target_tid != my_tid) AttachThreadInput(my_tid, target_tid, TRUE);
+    int attach_fg = (fg_tid != 0 && fg_tid != my_tid);
+    int attach_target = (target_tid != 0 && target_tid != my_tid && target_tid != fg_tid);
+    if (attach_fg) AttachThreadInput(my_tid, fg_tid, TRUE);
+    if (attach_target) AttachThreadInput(my_tid, target_tid, TRUE);
     SetWindowPos(h, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
     BringWindowToTop(h);
     SetForegroundWindow(h);
     SetFocus(h);
-    if (target_tid != 0 && target_tid != my_tid) AttachThreadInput(my_tid, target_tid, FALSE);
-    if (fg_tid != 0 && fg_tid != my_tid) AttachThreadInput(my_tid, fg_tid, FALSE);
+    if (attach_target) AttachThreadInput(my_tid, target_tid, FALSE);
+    if (attach_fg) AttachThreadInput(my_tid, fg_tid, FALSE);
 }
 
 FORGE_API void forge_window_close(unsigned long long hwnd) {
@@ -394,8 +430,8 @@ FORGE_API int forge_window_title_of(unsigned long long hwnd, char *buf, size_t c
     DWORD fg_pid = 0;
     GetWindowThreadProcessId(h, &fg_pid);
     if (fg_pid == GetCurrentProcessId()) { buf[0] = 0; return 0; }
-    wchar_t title[256];
-    int n = GetWindowTextW(h, title, 256);
+    wchar_t title[512];
+    int n = GetWindowTextW(h, title, 512);
     if (n <= 0) { buf[0] = 0; return 0; }
     forge_utf16_to_utf8(title, buf, cap);
     return (int)strlen(buf);
@@ -405,8 +441,8 @@ FORGE_API int forge_window_title_of(unsigned long long hwnd, char *buf, size_t c
 
 #define FORGE_MAX_APPS 256
 typedef struct {
-    char name[128];
-    char path[512];
+    char name[192];
+    char path[640];
     int kind;
 } ForgeApp;
 
@@ -415,7 +451,7 @@ static int g_app_count = 0;
 
 static void forge_add_app(const wchar_t *name, const wchar_t *path, int kind) {
     if (g_app_count >= FORGE_MAX_APPS) return;
-    char n8[128], p8[512];
+    char n8[192], p8[640];
     forge_utf16_to_utf8(name, n8, (int)sizeof(n8));
     forge_utf16_to_utf8(path, p8, (int)sizeof(p8));
     if (n8[0] == 0 || p8[0] == 0) return;
@@ -428,6 +464,17 @@ static void forge_add_app(const wchar_t *name, const wchar_t *path, int kind) {
     strncpy(a->path, p8, sizeof(a->path) - 1);
     a->path[sizeof(a->path) - 1] = 0;
     a->kind = kind;
+}
+
+static int forge_contains_ci(const wchar_t *hay, const wchar_t *needle) {
+    size_t nl = wcslen(needle);
+    if (nl == 0) return 1;
+    for (const wchar_t *p = hay; *p; p++) {
+        size_t i = 0;
+        while (i < nl && p[i] && towlower(p[i]) == towlower(needle[i])) i++;
+        if (i == nl) return 1;
+    }
+    return 0;
 }
 
 static void forge_scan_dir(const wchar_t *dir, int depth) {
@@ -457,7 +504,7 @@ static void forge_scan_dir(const wchar_t *dir, int depth) {
         if (len >= 128) len = 127;
         wcsncpy(name, fd.cFileName, len);
         name[len] = 0;
-        if (wcsstr(name, L"Uninstall") || wcsstr(name, L"uninstall")) continue;
+        if (forge_contains_ci(name, L"uninstall")) continue;
         forge_add_app(name, full, kind);
     } while (FindNextFileW(h, &fd));
     FindClose(h);
@@ -562,7 +609,8 @@ FORGE_API int forge_font_family(int mono, char *buf, size_t cap) {
     static const wchar_t *sans_win[] = { L"Segoe UI", L"Arial", L"Noto Sans", L"Liberation Sans", L"DejaVu Sans", L"Tahoma" };
     static const wchar_t *sans_wine[] = { L"Noto Sans", L"Liberation Sans", L"DejaVu Sans", L"Segoe UI", L"Arial", L"Tahoma" };
     static const wchar_t *monos[] = { L"Cascadia Mono", L"Consolas", L"DejaVu Sans Mono", L"Liberation Mono", L"Courier New" };
-    if (cap > 0) buf[0] = 0;
+    if (cap == 0) return 0;
+    buf[0] = 0;
     if (mono) {
         for (size_t i = 0; i < sizeof(monos) / sizeof(monos[0]); i++) {
             if (forge_font_available(monos[i])) { forge_utf16_to_utf8(monos[i], buf, (int)cap); return (int)strlen(buf); }
@@ -593,7 +641,7 @@ FORGE_API void forge_clipboard_set(const char *utf8, size_t len) {
         if (p) {
             memcpy(p, w, bytes);
             GlobalUnlock(h);
-            SetClipboardData(CF_UNICODETEXT, h);
+            if (!SetClipboardData(CF_UNICODETEXT, h)) GlobalFree(h);
         } else {
             GlobalFree(h);
         }
@@ -612,15 +660,29 @@ FORGE_API void forge_media_key(int key) {
         case 5: vk = VK_VOLUME_MUTE; break;
         default: return;
     }
-    keybd_event((BYTE)vk, 0, 0, 0);
-    keybd_event((BYTE)vk, 0, KEYEVENTF_KEYUP, 0);
+    INPUT in;
+    memset(&in, 0, sizeof(in));
+    in.type = INPUT_KEYBOARD;
+    in.ki.wVk = vk;
+    in.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+    in.ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    SendInput(1, &in, sizeof(in));
+    in.ki.dwFlags = KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP;
+    SendInput(1, &in, sizeof(in));
+}
+
+static BOOL CALLBACK forge_taskbar_proc(HWND hwnd, LPARAM lp) {
+    int show = (int)lp;
+    wchar_t cls[64] = {0};
+    if (GetClassNameW(hwnd, cls, 64) <= 0) return TRUE;
+    if (wcscmp(cls, L"Shell_TrayWnd") == 0 || wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0) {
+        ShowWindow(hwnd, show ? SW_SHOW : SW_HIDE);
+    }
+    return TRUE;
 }
 
 FORGE_API void forge_taskbar_show(int show) {
-    HWND h = FindWindowW(L"Shell_TrayWnd", NULL);
-    if (h) ShowWindow(h, show ? SW_SHOW : SW_HIDE);
-    HWND h2 = FindWindowW(L"Shell_SecondaryTrayWnd", NULL);
-    if (h2) ShowWindow(h2, show ? SW_SHOW : SW_HIDE);
+    EnumWindows(forge_taskbar_proc, (LPARAM)(show ? 1 : 0));
 }
 
 FORGE_API void forge_lock_workstation(void) { LockWorkStation(); }

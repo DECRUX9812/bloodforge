@@ -158,7 +158,7 @@ pub fn draw_widgets(s: AppState, mut v: ui.View<Msg>) {
                 v.col("about_card", ui.Box { w: .Fill, h: .Hug, gap: 4.0, style: card2_st }, |mut v| {
                     v.text("atitle", "Bloodforge", h2_st)
                     v.text("abody", "A taskbar, Start menu and Alt+Tab replacement for Windows 11, written in Blood.", body_st)
-                    v.text("aver", "v0.1.0 · Win key opens Start · Alt+Tab switches windows", sub_st)
+                    v.text("aver", "v0.2.0 · Win key opens Start · Alt+Tab switches windows", sub_st)
                 })
             }
         })

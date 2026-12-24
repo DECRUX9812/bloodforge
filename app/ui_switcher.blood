@@ -52,6 +52,7 @@ pub fn draw_switcher(s: AppState, mut v: ui.View<Msg>) {
                             font: ui.Font.sized(11.0, F_MED)
                         })
                         v.col("wtile_${i}", ui.Box { w: .Fill, h: .Fixed { pt: 132.0 }, gap: 8.0, style: tile_st }, |mut v| {
+                            v.on_click(.ActivateWindow(w.hwnd))
                             v.row("wtop_${i}", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
                                 v.stack("wbadge_${i}", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: badge_st }, |mut v| {
                                     v.text("wini_${i}", app_initial(if w.proc != "" { w.proc } else { w.title }), badge_txt)
@@ -66,7 +67,6 @@ pub fn draw_switcher(s: AppState, mut v: ui.View<Msg>) {
                                 v.button_styled("wclose_${i}", "Close", close_st, .CloseWindow(w.hwnd))
                             })
                         })
-                        v.on_click(.ActivateWindow(w.hwnd))
                         i += 1u64
                     }
                 })

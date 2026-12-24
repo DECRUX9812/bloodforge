@@ -49,7 +49,18 @@ pub fn draw_start(s: AppState, mut v: ui.View<Msg>) {
                         radius: 9.0
                     })
                     let badge_txt = v.style(st_text(15.0, F_BOLD, ui.Color.srgb(255u8, 255u8, 255u8, 1.0)))
-                    v.row("tile_${i}", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, gap: 10.0, align: .Center, style: tile_st }, |mut v| {
+                    let row_st = if i == s.start_sel {
+                        v.style(ui.Style {
+                            bg: .Some(p.accent_soft)
+                            hover_bg: .Some(p.accent_soft)
+                            border_w: 2.0
+                            border: .Some(p.accent)
+                            radius: 12.0
+                            pad: ui.Insets.xy(10.0, 10.0)
+                        })
+                    } else { tile_st }
+                    v.row("tile_${i}", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, gap: 10.0, align: .Center, style: row_st }, |mut v| {
+                        v.on_click(.LaunchApp(i))
                         v.stack("badge_${i}", ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: badge_st }, |mut v| {
                             v.text("ini_${i}", app_initial(a.name), badge_txt)
                         })
@@ -58,7 +69,6 @@ pub fn draw_start(s: AppState, mut v: ui.View<Msg>) {
                             v.text("kd_${i}", app_kind_label(a.kind), hint_st)
                         })
                     })
-                    v.on_click(.LaunchApp(i))
                     i += 1u64
                 }
             })

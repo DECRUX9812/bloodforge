@@ -51,6 +51,7 @@ pub enum Msg {
 pub struct AppState {
     theme: ui.tokens.Theme = ui.tokens.Theme.Dark
     accent_rgb: u32 = 0xFF5C38u32
+    accent_custom: bool = false
     start_open: bool = false
     switcher_open: bool = false
     widgets_open: bool = false
@@ -89,19 +90,33 @@ pub struct AppState {
 fn save_prefs(s: AppState) needs { Forge } {
     let cfg = Settings {
         light: s.theme is ui.tokens.Theme.Light
-        accent: swatch_index(s.accent_rgb)
+        accent: if s.accent_custom { 6u64 } else { swatch_index(s.accent_rgb) }
         hide_taskbar: s.hide_taskbar
     }
     let _ = save_settings(format_settings(cfg))
 }
 
-fn open_start(mut s: AppState, mut cmds: ui.Cmds<Msg>) {
+fn close_switcher(mut s: AppState) needs { Forge } {
+    if s.switcher_open {
+        s.switcher_open = false
+        Forge.forge_set_switcher_active(0i32)
+    }
+}
+
+fn clamp_switch(mut s: AppState) {
+    let n = s.windows.len()
+    if n == 0u64 { s.switch_sel = 0u64 }
+    else if s.switch_sel >= n { s.switch_sel = n - 1u64 }
+}
+
+fn open_start(mut s: AppState, mut cmds: ui.Cmds<Msg>) needs { Forge } {
     s.start_open = true
     s.query = ""
     s.start_sel = 0u64
     s.widgets_open = false
     s.now_open = false
     s.settings_open = false
+    close_switcher(mut s)
     cmds.after(std.time.millis(90), .FocusSearch)
 }
 
@@ -118,7 +133,8 @@ fn open_switcher(mut s: AppState) needs { Forge } {
     s.now_open = false
     s.settings_open = false
     let n = s.windows.len()
-    s.switch_sel = if n > 1u64 { 1u64 } else { 0u64 }
+    let fg = Forge.forge_foreground_window()
+    s.switch_sel = if n > 1u64 && s.windows[0u64].hwnd == fg { 1u64 } else { 0u64 }
     Forge.forge_set_switcher_active(1i32)
 }
 
@@ -137,13 +153,11 @@ fn commit_switcher(mut s: AppState) needs { Forge } {
     if s.windows.len() > 0u64 && s.switch_sel < s.windows.len() {
         Forge.forge_window_activate(s.windows[s.switch_sel].hwnd)
     }
-    s.switcher_open = false
-    Forge.forge_set_switcher_active(0i32)
+    close_switcher(mut s)
 }
 
 fn cancel_switcher(mut s: AppState) needs { Forge } {
-    s.switcher_open = false
-    Forge.forge_set_switcher_active(0i32)
+    close_switcher(mut s)
 }
 
 fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Forge } {
@@ -183,6 +197,17 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
             s.stats = read_stats()
             let a = active_title()
             if a != "" { s.active = a }
+            s.ticks += 1u64
+            if s.ticks % 8u64 == 0u64 && s.switcher_open {
+                s.windows = read_windows()
+                clamp_switch(mut s)
+            }
+            if s.copied_ticks > 0u64 {
+                s.copied_ticks -= 1u64
+                if s.copied_ticks == 0u64 { s.copied_code = "" }
+            }
+        }
+        .Sec => {
             if s.playing {
                 let t = track_at(s.track_ix)
                 s.media_pos += 1i32
@@ -191,18 +216,6 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
                     s.track_ix = (s.track_ix + 1u64) % 4u64
                 }
             }
-            s.ticks += 1u64
-            if s.ticks % 8u64 == 0u64 && s.switcher_open {
-                s.windows = read_windows()
-                if s.windows.len() == 0u64 { s.switch_sel = 0u64 }
-                else if s.switch_sel >= s.windows.len() { s.switch_sel = s.windows.len() - 1u64 }
-            }
-            if s.copied_ticks > 0u64 {
-                s.copied_ticks -= 1u64
-                if s.copied_ticks == 0u64 { s.copied_code = "" }
-            }
-        }
-        .Sec => {
             if s.timer_running {
                 s.timer_secs -= 1i32
                 if s.timer_secs <= 0i32 {
@@ -253,24 +266,28 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
             s.start_open = false
             s.now_open = false
             s.settings_open = false
+            close_switcher(mut s)
         }
         .ToggleNow => {
             s.now_open = !s.now_open
             s.start_open = false
             s.widgets_open = false
             s.settings_open = false
+            close_switcher(mut s)
         }
         .ToggleSettings => {
             s.settings_open = !s.settings_open
             s.start_open = false
             s.widgets_open = false
             s.now_open = false
+            close_switcher(mut s)
         }
         .ClosePanels => {
             s.start_open = false
             s.widgets_open = false
             s.now_open = false
             s.settings_open = false
+            close_switcher(mut s)
         }
         .SetTheme(i) => {
             s.theme = if i == 0u64 { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
@@ -278,6 +295,7 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
         }
         .SetAccent(i) => {
             s.accent_rgb = accent_for_index(i)
+            s.accent_custom = false
             save_prefs(s)
         }
         .ToggleTaskbar => {
@@ -311,8 +329,12 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
         .TimerAdd(n) => {
             s.timer_total += n
             if s.timer_total < 60i32 { s.timer_total = 60i32 }
-            s.timer_secs = s.timer_total
-            s.timer_running = false
+            if s.timer_running {
+                s.timer_secs += n
+                if s.timer_secs < 1i32 { s.timer_secs = 1i32 }
+            } else {
+                s.timer_secs = s.timer_total
+            }
         }
         .SetNote(t) => { s.note = t }
         .SetWidgetTab(i) => { s.widget_tab = i }
@@ -325,15 +347,23 @@ fn handle_msg(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Fo
         .CloseWindow(h) => {
             Forge.forge_window_close(h)
             s.windows = read_windows()
+            clamp_switch(mut s)
         }
         .ActivateWindow(h) => {
             Forge.forge_window_activate(h)
-            s.switcher_open = false
-            Forge.forge_set_switcher_active(0i32)
+            close_switcher(mut s)
         }
         .RefreshApps => { s.apps = read_apps() }
-        .RefreshWindows => { s.windows = read_windows() }
+        .RefreshWindows => {
+            s.windows = read_windows()
+            clamp_switch(mut s)
+        }
     }
+}
+
+fn fit_dim(want: f32, avail: f32) -> f32 {
+    let a = if avail < 200.0 { 200.0 } else { avail }
+    if want > a { a } else { want }
 }
 
 fn shell(s: AppState, mut sh: ui.app.Shell<Win, Msg>) {
@@ -348,20 +378,21 @@ fn shell(s: AppState, mut sh: ui.app.Shell<Win, Msg>) {
         }
         theme: s.theme
     })
-    let sw: f32 = 660.0
-    let shh: f32 = 640.0
+    let sw = fit_dim(660.0, s.screen_w - 20.0)
+    let shh = fit_dim(640.0, s.screen_h - 80.0)
+    let sy = if s.screen_h - 64.0 < shh { 8.0 } else { 64.0 }
     sh.window_with(.Start, "Bloodforge Start", ui.app.WindowSpec {
         kind: .FloatingPanel {
             size: ui.app.Size.new(sw, shh)
-            origin: .Some(ui.app.Point.new((s.screen_w - sw) * 0.5, 64.0))
+            origin: .Some(ui.app.Point.new((s.screen_w - sw) * 0.5, sy))
             focus: ui.PanelFocus.Activating
             close: ui.app.ClosePolicy.Hide
             visible: s.start_open
         }
         theme: s.theme
     })
-    let ww: f32 = 940.0
-    let wh: f32 = 580.0
+    let ww = fit_dim(940.0, s.screen_w - 20.0)
+    let wh = fit_dim(580.0, s.screen_h - 40.0)
     sh.window_with(.Switcher, "Bloodforge Switcher", ui.app.WindowSpec {
         kind: .FloatingPanel {
             size: ui.app.Size.new(ww, wh)
@@ -372,36 +403,39 @@ fn shell(s: AppState, mut sh: ui.app.Shell<Win, Msg>) {
         }
         theme: s.theme
     })
-    let gw: f32 = 430.0
-    let gh: f32 = 680.0
+    let gw = fit_dim(430.0, s.screen_w - 24.0)
+    let gh = fit_dim(680.0, s.screen_h - 72.0)
+    let gy = if s.screen_h - 60.0 < gh { 8.0 } else { 60.0 }
     sh.window_with(.Widgets, "Bloodforge Widgets", ui.app.WindowSpec {
         kind: .FloatingPanel {
             size: ui.app.Size.new(gw, gh)
-            origin: .Some(ui.app.Point.new(s.screen_w - gw - 12.0, 60.0))
+            origin: .Some(ui.app.Point.new(s.screen_w - gw - 12.0, gy))
             focus: ui.PanelFocus.Activating
             close: ui.app.ClosePolicy.Hide
             visible: s.widgets_open
         }
         theme: s.theme
     })
-    let nw: f32 = 450.0
-    let nh: f32 = 620.0
+    let nw = fit_dim(450.0, s.screen_w - 20.0)
+    let nh = fit_dim(620.0, s.screen_h - 72.0)
+    let ny = if s.screen_h - 60.0 < nh { 8.0 } else { 60.0 }
     sh.window_with(.Now, "Bloodforge Now", ui.app.WindowSpec {
         kind: .FloatingPanel {
             size: ui.app.Size.new(nw, nh)
-            origin: .Some(ui.app.Point.new((s.screen_w - nw) * 0.5, 60.0))
+            origin: .Some(ui.app.Point.new((s.screen_w - nw) * 0.5, ny))
             focus: ui.PanelFocus.Activating
             close: ui.app.ClosePolicy.Hide
             visible: s.now_open
         }
         theme: s.theme
     })
-    let tw: f32 = 500.0
-    let th: f32 = 640.0
+    let tw = fit_dim(500.0, s.screen_w - 20.0)
+    let th = fit_dim(640.0, s.screen_h - 72.0)
+    let ty = if s.screen_h - 60.0 < th { 8.0 } else { 60.0 }
     sh.window_with(.Settings, "Bloodforge Settings", ui.app.WindowSpec {
         kind: .FloatingPanel {
             size: ui.app.Size.new(tw, th)
-            origin: .Some(ui.app.Point.new((s.screen_w - tw) * 0.5, 60.0))
+            origin: .Some(ui.app.Point.new((s.screen_w - tw) * 0.5, ty))
             focus: ui.PanelFocus.Activating
             close: ui.app.ClosePolicy.Hide
             visible: s.settings_open
@@ -454,13 +488,17 @@ pub fn main() -> u8 {
         s.theme = if cfg.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
         s.accent_rgb = accent_for_index(cfg.accent)
         s.hide_taskbar = cfg.hide_taskbar
-        if raw == "" {
+        if raw == "" || cfg.accent == 6u64 {
             let sys_accent = Forge.forge_accent_color()
             if sys_accent != 0i32 {
                 let rgb = sys_accent.to_u32() & 0xFFFFFFu32
-                if rgb != 0u32 { s.accent_rgb = rgb }
+                if rgb != 0u32 {
+                    s.accent_rgb = rgb
+                    s.accent_custom = true
+                }
             }
         }
+        Forge.forge_taskbar_show(1i32)
         if s.hide_taskbar { Forge.forge_taskbar_show(0i32) }
         let _ = Forge.forge_hook_install()
         defer {
